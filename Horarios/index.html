@@ -2438,14 +2438,37 @@
             const diasNombres = puedeFinDeSemana
                 ? ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
                 : ['lunes', 'martes', 'miércoles', 'jueves', 'viernes'];
-            const horas = selectedSlots.map(id => id.split(' ')[1]).sort();
-            const horaInicio = horas[0];
-            const horaFinSlot = horas[horas.length - 1];
-            const horaFinHasta = horaFinSlot === '08:15'
-                ? '09:15'
-                : horaFinSlot.replace(':00', ':59');
             const fechas = selectedSlots.map(id => id.split(' ')[0]);
             const fechasUnicas = [...new Set(fechas)];
+            const sumarMinutos = (hora, minutos) => {
+                const [horas, mins] = hora.split(':').map(Number);
+                const total = horas * 60 + mins + minutos;
+                return `${String(Math.floor(total / 60) % 24).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+            };
+            const horas = selectedSlots.map(id => id.split(' ')[1]).sort();
+            const crearTextoResumen = (aplicarMediaHora = false) => {
+                const horaInicio = aplicarMediaHora ? sumarMinutos(horas[0], 30) : horas[0];
+                const horaFinSlot = horas[horas.length - 1];
+                const horaFinHasta = aplicarMediaHora
+                    ? sumarMinutos(horaFinSlot, 90)
+                    : horaFinSlot === '08:15' ? '09:15' : horaFinSlot.replace(':00', ':59');
+
+                if (fechasUnicas.length === 1) {
+                    const d0 = new Date(fechasUnicas[0] + 'T00:00:00');
+                    const { diaNombre, fechaStr } = formatearDia(d0);
+                    const textoRango = aplicarMediaHora || horaInicio !== horaFinSlot
+                        ? `de ${horaInicio} a ${horaFinHasta} hs`
+                        : `a las ${horaInicio} hs`;
+                    return `${diaNombre} ${fechaStr} ${textoRango} · Modalidad ${modalidadTexto}${etiquetaExtra} · ${materia}`;
+                }
+
+                const fechasOrdenadas = [...fechasUnicas].sort();
+                const dMin = new Date(fechasOrdenadas[0] + 'T00:00:00');
+                const dMax = new Date(fechasOrdenadas[fechasOrdenadas.length - 1] + 'T00:00:00');
+                const { diaNombre: diaMin, fechaStr: fechaMin } = formatearDia(dMin);
+                const { diaNombre: diaMax, fechaStr: fechaMax } = formatearDia(dMax);
+                return `${fechasUnicas.length} días · del ${diaMin} ${fechaMin} al ${diaMax} ${fechaMax} · Modalidad ${modalidadTexto}${etiquetaExtra} · ${materia}`;
+            };
             const formatearDia = (d) => {
                 const dayOfWeek = d.getDay();
                 const idx = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
@@ -2456,22 +2479,13 @@
 
             const modalidadTexto = mod === 'individual' ? 'Individual' : `Grupal (${integrantes.length} integrantes)`;
             const etiquetaExtra = esConsulta ? ' · <strong>Clase de Consulta</strong>' : (esTP ? ' · <strong>Trabajo Práctico</strong>' : '');
-            let textoResumen = "";
-            if (fechasUnicas.length === 1) {
-                const d0 = new Date(fechasUnicas[0] + 'T00:00:00');
-                const { diaNombre, fechaStr } = formatearDia(d0);
-                const textoRango = horaInicio === horaFinSlot
-                    ? `a las ${horaInicio} hs`
-                    : `de ${horaInicio} a ${horaFinHasta} hs`;
-                textoResumen = `${diaNombre} ${fechaStr} ${textoRango} · Modalidad ${modalidadTexto}${etiquetaExtra} · ${materia}`;
-            } else {
-                const fechasOrdenadas = [...fechasUnicas].sort();
-                const dMin = new Date(fechasOrdenadas[0] + 'T00:00:00');
-                const dMax = new Date(fechasOrdenadas[fechasOrdenadas.length - 1] + 'T00:00:00');
-                const { diaNombre: diaMin, fechaStr: fechaMin } = formatearDia(dMin);
-                const { diaNombre: diaMax, fechaStr: fechaMax } = formatearDia(dMax);
-                textoResumen = `${fechasUnicas.length} días · del ${diaMin} ${fechaMin} al ${diaMax} ${fechaMax} · Modalidad ${modalidadTexto}${etiquetaExtra} · ${materia}`;
-            }
+            const puedeReservarEnMediaHora = isAdmin && tienePermiso('reservarEnMediaHora', Alumno);
+            const htmlOpcionMediaHora = puedeReservarEnMediaHora ? `
+                <label for="swal-reserva-media-hora" style="display:flex; align-items:center; gap:8px; margin-top:12px; cursor:pointer;">
+                    <input type="checkbox" id="swal-reserva-media-hora" style="accent-color:#f3a661;">
+                    <span>Desplazar 30 minutos el horario de inicio y de finalización</span>
+                </label>
+            ` : '';
 
             const esPrimeraVezTyC = !yaVioTerminosHorarios();
             const esPrimeraReserva = localStorage.getItem('primeraReserva') === null;
@@ -2509,8 +2523,9 @@
                 <div style="text-align: left; font-size: 0.95rem; color: #333;">
                     <p style="margin: 0; padding: 12px 14px; background: rgba(243, 166, 97, 0.12); border-radius: 10px; border-left: 4px solid #f3a661; line-height: 1.5;">
                         <b>Resumen de la reserva</b><br>
-                        <span style="margin-top: 6px; display: inline-block;">${textoResumen}</span>
+                        <span id="swal-resumen-reserva" style="margin-top: 6px; display: inline-block;">${crearTextoResumen()}</span>
                     </p>
+                    ${htmlOpcionMediaHora}
                     ${htmlPrecioDestacado}
                     ${htmlRecordatorio}
                     <div class="swal-tyc-row">
@@ -2542,10 +2557,18 @@
                         Swal.showValidationMessage('Debés aceptar los términos y condiciones para confirmar la reserva.');
                         return false;
                     }
-                    return true;
+                    return {
+                        aplicarMediaHora: puedeReservarEnMediaHora && document.getElementById('swal-reserva-media-hora')?.checked === true
+                    };
                 },
                 didOpen: () => {
                     tycModalAbiertoEnConfirmacion = false;
+                    const chkMediaHora = document.getElementById('swal-reserva-media-hora');
+                    if (chkMediaHora) {
+                        chkMediaHora.addEventListener('change', () => {
+                            document.getElementById('swal-resumen-reserva').innerHTML = crearTextoResumen(chkMediaHora.checked);
+                        });
+                    }
                     const btnTyc = document.getElementById('swal-link-tyc');
                     if (btnTyc) btnTyc.addEventListener('click', abrirModalTerminos);
                     const chk = document.getElementById('swal-acepto-tyc');
@@ -2562,6 +2585,7 @@
             });
 
             if (result.isConfirmed) {
+                const aplicarMediaHora = result.value?.aplicarMediaHora === true;
                 if (!(await verificarCondicionPagoAntesDeReservar())) return;
 
                 localStorage.setItem('primeraReserva', 'false');
@@ -2575,7 +2599,8 @@
                     const dayOfWeek = d.getDay();
                     const idx = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
                     celdasExcel.push(`${letras[idx]}${parseInt(hora)-5}`);
-                    const horaTexto = hora === '08:15' ? '8:15' : `${parseInt(hora)}:00`;
+                    const horaReserva = aplicarMediaHora ? sumarMinutos(hora, 30) : hora;
+                    const horaTexto = horaReserva === '08:15' ? '8:15' : `${parseInt(horaReserva.split(':')[0])}:${horaReserva.split(':')[1]}`;
                     const fechaLinea = `${diasNombres[idx]}, ${d.getDate()}/${d.getMonth()+1} ${horaTexto}`;
                     nuevosHorarios.push({ fecha: fechaLinea, codigo: '' });
                 });
@@ -2601,7 +2626,10 @@
                 const fechasUnicas = [...new Set(fechas)].sort();
                 const fechasFormateadas = [];
                 for (const fecha of fechasUnicas) {
-                    const horasDeFecha = selectedSlots.filter(id => id.split(' ')[0] === fecha).map(id => id.split(' ')[1]);
+                    const horasDeFecha = selectedSlots.filter(id => id.split(' ')[0] === fecha).map(id => {
+                        const hora = id.split(' ')[1];
+                        return aplicarMediaHora ? sumarMinutos(hora, 30) : hora;
+                    });
                     const horaMenor = horasDeFecha.sort()[0];
                     const d = new Date(fecha + 'T00:00:00');
                     const dayOfWeek = d.getDay();

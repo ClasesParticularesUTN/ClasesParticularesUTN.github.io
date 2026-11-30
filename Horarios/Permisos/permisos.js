@@ -33,6 +33,12 @@ const PERMISOS_GLOBAL = {
 
     // ---------------------- Reservas ----------------------
 
+    // Aplicar un desplazamiento de 30 minutos al reservar desde el modo Admin.
+    reservarEnMediaHora: {
+        activo: true,
+        descripcion: 'Permite aplicar un desplazamiento de 30 minutos a las reservas creadas desde el modo Admin.'
+    },
+
     // Reservar turnos en sábado y domingo.
     reservarFinesDeSemana: {
         activo: false,
