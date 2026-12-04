@@ -975,7 +975,8 @@
             lunes.setDate(hoy.getDate() + diasHastaLunes);
             lunes.setHours(0, 0, 0, 0);
             const fechaSlot = new Date(`${fecha}T00:00:00`);
-            return Math.round((fechaSlot - lunes) / (7 * 24 * 60 * 60 * 1000));
+            const diasDesdeLunes = Math.floor((fechaSlot - lunes) / (24 * 60 * 60 * 1000));
+            return Math.floor(diasDesdeLunes / 7);
         }
 
         function tieneSlotEnHora(slots, fecha, hora) {
