@@ -968,6 +968,16 @@
             return slotId.split(' ')[0];
         }
 
+        function offsetSemanaDeFecha(fecha) {
+            const hoy = new Date();
+            const lunes = new Date(hoy);
+            const diasHastaLunes = hoy.getDay() === 0 ? 1 : 1 - hoy.getDay();
+            lunes.setDate(hoy.getDate() + diasHastaLunes);
+            lunes.setHours(0, 0, 0, 0);
+            const fechaSlot = new Date(`${fecha}T00:00:00`);
+            return Math.round((fechaSlot - lunes) / (7 * 24 * 60 * 60 * 1000));
+        }
+
         function tieneSlotEnHora(slots, fecha, hora) {
             return slots.includes(`${fecha} ${hora}`);
         }
@@ -2592,13 +2602,16 @@
                 document.getElementById('loader-overlay').style.display = 'flex';
                 document.getElementById('loader-text').textContent = 'Asignando horario...';
                 
-                const celdasExcel = [], nuevosHorarios = [...(Alumno.horarios || [])];
+                const celdasPorSemana = new Map();
+                const nuevosHorarios = [...(Alumno.horarios || [])];
                 selectedSlots.forEach(id => {
                     const [fecha, hora] = id.split(' ');
                     const d = new Date(fecha + 'T00:00:00');
                     const dayOfWeek = d.getDay();
                     const idx = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
-                    celdasExcel.push(`${letras[idx]}${parseInt(hora)-5}`);
+                    const numeroHoja = offsetSemanaDeFecha(fecha);
+                    if (!celdasPorSemana.has(numeroHoja)) celdasPorSemana.set(numeroHoja, []);
+                    celdasPorSemana.get(numeroHoja).push(`${letras[idx]}${parseInt(hora)-5}`);
                     const horaReserva = aplicarMediaHora ? sumarMinutos(hora, 30) : hora;
                     const horaTexto = horaReserva === '08:15' ? '8:15' : `${parseInt(horaReserva.split(':')[0])}:${horaReserva.split(':')[1]}`;
                     const fechaLinea = `${diasNombres[idx]}, ${d.getDate()}/${d.getMonth()+1} ${horaTexto}`;
@@ -2666,51 +2679,62 @@ ${textoFechas}`
                 partes.push('¡Te esperamos en clase! 💻🚀');
                 const mensajeEstructurado = partes.join('\n\n');
 
-                const payload = {
-                    "persona": { ...Alumno, "horarios": nuevosHorarios },
-                    "funcion": "asignarHorario",
-                    "celdas": celdasExcel,
-                    "numeroHoja": weekOffset,
-                    "metodoDePago": "",
-                    "integrantes": integrantes,
-                    "precio": precioPorPersona,
-                    "nombre": Alumno.nombre,
-                    "materia": materia,
-                    "esTP": esTP,
-                    "esConsulta": esConsulta,
-                    "sinCorreo": (recordatorio === 'Whatsapp' && !esPrimeraReserva),
-                    "mensaje": mensajeEstructurado
-                };
+                const gruposReserva = [...celdasPorSemana].map(([numeroHoja, celdas]) => ({
+                    numeroHoja,
+                    celdas,
+                    slots: selectedSlots.filter(id => offsetSemanaDeFecha(fechaDeSlot(id)) === numeroHoja)
+                }));
+                let precioAsignado = 0;
+                gruposReserva.forEach((grupo, indice) => {
+                    const precioCalculado = !esConsulta && !esTP && mod === 'individual'
+                        ? calcularPrecioIndividualReserva(grupo.slots)
+                        : Math.round(precioPorPersona * grupo.slots.length / selectedSlots.length * 100) / 100;
+                    grupo.precio = indice === gruposReserva.length - 1
+                        ? precioPorPersona - precioAsignado
+                        : precioCalculado;
+                    precioAsignado += grupo.precio;
+                });
+                const semanasReservadas = [];
 
                try {
-                    // Sin reintentos automáticos acá: si el POST llegó a procesarse en el
-                    // servidor y solo tardó en contestar, reintentar duplicaría la reserva.
-                    const responseReserva = await fetchDirectoConReintento(URLHorarios, {
-                        method: 'POST',
-                        body: JSON.stringify({ funcion: "reservarHorario", celdas: celdasExcel, numeroHoja: weekOffset, nombre: Alumno.nombre, admin: isAdmin }),
-                        signal: AbortSignal.timeout(20000)
-                    }, 'No se pudo verificar la disponibilidad del horario.', 20000);
-                    const resultadoReserva = await responseReserva.json();
-                    if (resultadoReserva && resultadoReserva.ok === false) {
-                        document.getElementById('loader-overlay').style.display = 'none';
-                        await Swal.fire({
-                            icon: 'warning',
-                            title: 'Horario no disponible',
-                            text: resultadoReserva.error || 'Alguna de las celdas ya fue reservada por otra persona. Por favor, elegí otro horario.',
-                            confirmButtonColor: '#f3a661'
-                        });
-                        location.reload();
-                        return;
+                    for (const { numeroHoja, celdas: celdasExcel } of gruposReserva) {
+                        const responseReserva = await fetchDirectoConReintento(URLHorarios, {
+                            method: 'POST',
+                            body: JSON.stringify({ funcion: "reservarHorario", celdas: celdasExcel, numeroHoja, nombre: Alumno.nombre, admin: isAdmin }),
+                            signal: AbortSignal.timeout(20000)
+                        }, 'No se pudo verificar la disponibilidad del horario.', 20000);
+                        const resultadoReserva = await responseReserva.json();
+                        if (resultadoReserva && resultadoReserva.ok === false) {
+                            document.getElementById('loader-overlay').style.display = 'none';
+                            await Swal.fire({
+                                icon: 'warning',
+                                title: semanasReservadas.length ? 'Reserva parcial' : 'Horario no disponible',
+                                text: semanasReservadas.length
+                                    ? 'Los horarios de una semana ya se reservaron, pero los de la otra no están disponibles. Revisá "Mis Horarios" antes de volver a intentarlo.'
+                                    : (resultadoReserva.error || 'Alguna de las celdas ya fue reservada por otra persona. Por favor, elegí otro horario.'),
+                                confirmButtonColor: '#f3a661'
+                            });
+                            location.reload();
+                            return;
+                        }
+                        semanasReservadas.push(numeroHoja);
                     }
 
-                    // El horario se reservó con éxito: se guarda el alumno y se dispara el
-                    // WhatsApp de fondo, SIN esperar su respuesta (no bloquea la confirmación).
+                    const payload = {
+                        "persona": { ...Alumno, "horarios": nuevosHorarios },
+                        "funcion": "asignarHorario",
+                        "reservasPorSemana": gruposReserva.map(({ numeroHoja, celdas, precio }) => ({ numeroHoja, celdas, precio })),
+                        "metodoDePago": "",
+                        "integrantes": integrantes,
+                        "precio": precioPorPersona,
+                        "nombre": Alumno.nombre,
+                        "materia": materia,
+                        "esTP": esTP,
+                        "esConsulta": esConsulta,
+                        "sinCorreo": (recordatorio === 'Whatsapp' && !esPrimeraReserva),
+                        "mensaje": mensajeEstructurado
+                    };
                     document.getElementById('loader-text').textContent = 'Confirmando reserva...';
-
-                    if (recordatorio === 'Whatsapp') {
-                        void enviarRecordatorioReserva(Alumno.nombre, Alumno.telefono, textoFechas, materia, { precioFinal: precioFinalRecordatorio, modalidad: modalidadRecordatorio, etiquetaPrecio: etiquetaPrecioRecordatorio });
-                    }
-
                     const resAsignar = await fetchDirectoConReintento(URLUsuarios, {
                         method: 'POST',
                         body: JSON.stringify(payload),
@@ -2718,13 +2742,9 @@ ${textoFechas}`
                     }, 'El horario se tomó, pero no se pudo guardar la reserva en tu cuenta.', 20000);
                     let dataAsignar = {};
                     try { dataAsignar = await resAsignar.json(); } catch (e) { dataAsignar = {}; }
-                    document.getElementById('loader-overlay').style.display = 'none';
 
                     if (!resAsignar.ok || dataAsignar.ok === false || dataAsignar.exito === false) {
-                        // El horario YA quedó tomado (el fetch anterior tuvo éxito). Lo que
-                        // pudo haber fallado acá es guardar el turno en la ficha del alumno
-                        // y/o el envío del correo. Antes esto no se chequeaba y siempre se
-                        // mostraba "Reserva completada" sin importar el resultado real.
+                        document.getElementById('loader-overlay').style.display = 'none';
                         await Swal.fire({
                             icon: 'warning',
                             title: 'Reserva tomada, con un problema',
@@ -2735,6 +2755,11 @@ ${textoFechas}`
                         return;
                     }
 
+                    document.getElementById('loader-overlay').style.display = 'none';
+                    if (recordatorio === 'Whatsapp') {
+                        void enviarRecordatorioReserva(Alumno.nombre, Alumno.telefono, textoFechas, materia, { precioFinal: precioFinalRecordatorio, modalidad: modalidadRecordatorio, etiquetaPrecio: etiquetaPrecioRecordatorio });
+                    }
+
                     await Swal.fire({ icon: 'success', title: 'Reserva completada', html: '<span style="color: #ff5f5f; font-weight: 600;">Por favor, revise su correo electrónico</span>', confirmButtonColor: '#f3a661' });
 
                     location.reload();
@@ -2743,8 +2768,10 @@ ${textoFechas}`
                     const esTimeout = e && e.name === 'TimeoutError';
                     Swal.fire({
                         icon: 'error',
-                        title: 'Error de red',
-                        text: esTimeout
+                        title: semanasReservadas.length ? 'Reserva parcial' : 'Error de red',
+                        text: semanasReservadas.length
+                            ? 'Al menos una semana ya fue reservada, pero hubo un problema al completar la otra. Revisá "Mis Horarios" antes de volver a intentarlo.'
+                            : esTimeout
                             ? 'El servidor tardó demasiado en responder. Antes de reintentar, revisá en "Mis Horarios" si la reserva ya se hizo, para no duplicarla.'
                             : 'No se pudo completar la reserva. Intentá de nuevo.'
                     });
@@ -2753,9 +2780,11 @@ ${textoFechas}`
         }
 
         function changeWeek(off) {
-            weekOffset = off; selectedSlots = [];
+            weekOffset = off;
             ocultarHintMoverBarra();
-            document.getElementById('btnConfirm').style.display = 'none';
+            const btn = document.getElementById('btnConfirm');
+            btn.style.display = selectedSlots.length > 0 ? 'block' : 'none';
+            btn.innerText = `RESERVAR (${selectedSlots.length})`;
             document.querySelectorAll('.btn-week').forEach(btn => btn.classList.remove('active'));
             document.getElementById(off === 0 ? 'btnW0' : 'btnW1').classList.add('active');
             render();
