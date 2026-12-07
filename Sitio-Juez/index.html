@@ -1,17 +1,925 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <script src="/JS/fetch-tracker.js?v=20261023-2"></script>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="refresh" content="0; url=/SitioJuez/">
-  <title>Redirigiendo...</title>
-  <script>
-    window.location.replace('/SitioJuez/');
-  </script>
-    <script src="/JS/ai-chat.js" defer></script>
+  <script src="/JS/fetch-tracker.js?v=20261023-2"></script>
+  <script src="/JS/ping-usuarios.js" defer></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Algoritmos UTN — Iniciando aplicación...</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0b1120, #0f172a 55%, #162033);
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px 16px;
+    }
+    .page-wrap {
+      width: 100%;
+      max-width: 960px;
+      margin: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Panel de carga */
+    .loader-card {
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .loader-card.is-ready {
+      border: 2px solid rgba(52, 211, 153, 0.85);
+      box-shadow: 0 0 40px rgba(16, 185, 129, 0.24);
+    }
+    .loader-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .loader-brand-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 4px solid rgba(51, 65, 85, 0.7);
+      border-top-color: #38bdf8;
+      animation: spin 0.9s linear infinite;
+      flex-shrink: 0;
+    }
+    .check-circle {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: rgba(52, 211, 153, 0.16);
+      border: 2px solid #34d399;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      color: #6ee7b7;
+      font-size: 24px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .loader-card.is-ready .spinner { display: none; }
+    .loader-card.is-ready .check-circle { display: flex; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .title-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+    .title-line h1 {
+      font-family: "Outfit", sans-serif;
+      font-size: clamp(1.4rem, 3vw, 1.9rem);
+      font-weight: 700;
+      color: #fff;
+    }
+    .brand-tag { font-size: 0.9rem; font-weight: 600; color: #38bdf8; }
+    .loader-card.is-ready .brand-tag { color: #34d399; }
+    .subtitle { font-size: 0.9rem; color: #cbd5e1; margin-top: 4px; }
+
+    .btn-pause-redirect {
+      display: none;
+      padding: 10px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #e2e8f0;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .btn-pause-redirect:hover { background: #334155; }
+
+    /* Barra de progreso */
+    .progress-wrap { margin-top: 16px; }
+    .progress-track {
+      position: relative;
+      width: 100%;
+      height: 14px;
+      background: #1e293b;
+      border: 1px solid rgba(71, 85, 105, 0.6);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 4%;
+      background: linear-gradient(90deg, #38bdf8, #34d399);
+      transition: width 0.3s ease-out;
+    }
+    .loader-card.is-ready .progress-fill { background: #34d399; }
+    .progress-shimmer {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 33%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.28), transparent);
+      animation: shimmer 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+      pointer-events: none;
+    }
+    .loader-card.is-ready .progress-shimmer { display: none; }
+    @keyframes shimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(350%); }
+    }
+
+    .status-row {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: #e2e8f0;
+    }
+    .timer-meta {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.78rem;
+      color: #94a3b8;
+    }
+
+    /* Botón destacado al terminar de cargar */
+    .ready-cta-wrap {
+      display: none;
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(52, 211, 153, 0.25);
+    }
+    .loader-card.is-ready .ready-cta-wrap { display: block; }
+    .ready-cta-box {
+      position: relative;
+      width: 100%;
+      animation: popIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .pulse-ring, .pulse-ring-2 {
+      position: absolute;
+      inset: 0;
+      border-radius: 12px;
+      border: 2px solid #34d399;
+      pointer-events: none;
+      animation: ringPulse 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+    .pulse-ring-2 {
+      border-color: #5eead4;
+      animation-delay: 0.9s;
+    }
+    .ready-cta-btn {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      min-height: 56px;
+      padding: 14px 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 1.125rem;
+      font-weight: 800;
+      text-decoration: none;
+      color: #020617;
+      background: linear-gradient(90deg, #34d399, #6ee7b7, #5eead4);
+      border-radius: 12px;
+      box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.35), 0 0 40px rgba(52, 211, 153, 0.55);
+      animation: attentionBeat 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+    .ready-cta-btn:hover {
+      animation: none;
+      filter: brightness(1.06);
+    }
+    .btn-sheen {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 33%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.6), transparent);
+      animation: sheen 2.1s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+      pointer-events: none;
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92); }
+      65% { opacity: 1; transform: scale(1.04); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    @keyframes ringPulse {
+      0% { opacity: 0.85; transform: scale(1); }
+      75%, 100% { opacity: 0; transform: scale(1.06, 1.35); }
+    }
+    @keyframes attentionBeat {
+      0%, 100% { transform: scale(1); }
+      35% { transform: scale(1.03); }
+      55% { transform: scale(0.995); }
+      75% { transform: scale(1.02); }
+    }
+    @keyframes sheen {
+      0%, 45% { transform: translateX(-140%) skewX(-18deg); }
+      100% { transform: translateX(380%) skewX(-18deg); }
+    }
+
+    /* Sección del juego */
+    .game-kicker {
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+      padding-left: 4px;
+    }
+    .game-card {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(51, 65, 85, 0.7);
+      border-radius: 14px;
+      padding: 16px 20px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+    }
+    .hud {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid #1e293b;
+    }
+    .hud-stats {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.88rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      color: #cbd5e1;
+    }
+    .hud-stats .score { color: #38bdf8; font-weight: 700; }
+    .hud-stats .record { color: #34d399; font-weight: 700; }
+    .hud-actions { display: flex; gap: 8px; }
+    .hud-btn {
+      padding: 7px 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #e2e8f0;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .hud-btn:hover { background: #334155; }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 920 / 340;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #1e293b;
+      background: #0b1222;
+      user-select: none;
+    }
+    canvas { width: 100%; height: 100%; display: block; cursor: pointer; touch-action: manipulation; }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 16px;
+      background: rgba(2, 6, 23, 0.65);
+      backdrop-filter: blur(2px);
+    }
+    .overlay.hidden { display: none; }
+    .overlay h2 {
+      font-family: "Outfit", sans-serif;
+      font-size: clamp(1.3rem, 3vw, 1.85rem);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .overlay p { font-size: 0.88rem; color: #cbd5e1; max-width: 440px; margin-bottom: 14px; }
+    .btn-primary {
+      padding: 10px 22px;
+      min-height: 42px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #020617;
+      background: #38bdf8;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: #7dd3fc; }
+
+    .controls-bar {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: #94a3b8;
+    }
+    .touch-controls { display: none; gap: 10px; width: 100%; }
+    .touch-btn {
+      flex: 1;
+      min-height: 44px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+      touch-action: manipulation;
+    }
+    .touch-btn.jump { background: #38bdf8; color: #020617; border-color: #38bdf8; }
+    @media (max-width: 640px) { .touch-controls { display: flex; } }
+
+    .footer {
+      text-align: center;
+      font-size: 0.75rem;
+      color: #64748b;
+      padding-top: 18px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .progress-shimmer, .ready-cta-box, .pulse-ring, .pulse-ring-2, .ready-cta-btn, .btn-sheen {
+        animation: none !important;
+      }
+    }
+  </style>
+
+  <script src="/JS/clear-storage-shortcut.js"></script>
+  <script src="/JS/ai-chat.js" defer></script>
 </head>
 <body>
-  <p>Redirigiendo a <a href="/SitioJuez/">Sitio Juez</a>...</p>
+  <main class="page-wrap">
+    <!-- Panel de carga -->
+    <header class="loader-card" id="loaderCard">
+      <div class="loader-top">
+        <div class="loader-brand-row">
+          <div class="spinner" aria-hidden="true"></div>
+          <div class="check-circle" aria-hidden="true">✓</div>
+          <div>
+            <div class="title-line">
+              <h1 id="mainTitle">Cargando la aplicación...</h1>
+              <span class="brand-tag">Algoritmos UTN</span>
+            </div>
+            <p class="subtitle" id="mainSubtitle">
+              Preparando el servidor para abrir la página. Esto puede tardar unos segundos si estaba dormido.
+            </p>
+          </div>
+        </div>
+        <button type="button" class="btn-pause-redirect" id="btnPauseRedirect">
+          Seguir jugando (<span id="countdownLabel">3</span>s)
+        </button>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+          <div class="progress-shimmer"></div>
+        </div>
+        <div class="status-row">
+          <span id="statusText">Cargando (4%) · Despertando servidor...</span>
+          <span class="timer-meta" id="elapsedText">Tiempo transcurrido: 0s</span>
+        </div>
+      </div>
+
+      <div class="ready-cta-wrap">
+        <div class="ready-cta-box">
+          <span class="pulse-ring" aria-hidden="true"></span>
+          <span class="pulse-ring-2" aria-hidden="true"></span>
+          <a href="#" id="readyBtn" class="ready-cta-btn">
+            <span class="btn-sheen" aria-hidden="true"></span>
+            <span>Entrar a la aplicación ahora →</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Minijuego -->
+    <section>
+      <p class="game-kicker" id="gameKicker">
+        Mientras carga la página, entretenete con este minijuego:
+      </p>
+      <div class="game-card">
+        <div class="hud">
+          <div class="hud-stats">
+            <span>Puntaje: <span class="score" id="hudScore">0000</span></span>
+            <span>·</span>
+            <span>Récord: <span class="record" id="hudRecord">0000</span></span>
+            <span>·</span>
+            <span>Nodos: <span id="hudTokens">0</span></span>
+          </div>
+          <div class="hud-actions">
+            <button type="button" class="hud-btn" id="btnPause" style="display:none">Pausar</button>
+            <button type="button" class="hud-btn" id="btnMute">Sonido</button>
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="gameCanvas"></canvas>
+          <div class="overlay" id="overlay">
+            <h2 id="overlayTitle">Salta el Bug</h2>
+            <p id="overlayDesc">Esquivá bugs y punteros nulos mientras despierta el servidor. Tenés doble salto y nodos verdes para sumar puntos extra.</p>
+            <button type="button" class="btn-primary" id="overlayBtn">Empezar a jugar</button>
+          </div>
+        </div>
+
+        <div class="controls-bar">
+          <span><strong>Espacio / ↑</strong> o clic para saltar (doble salto) · <strong>↓</strong> agacharse · <strong>P</strong> pausar</span>
+          <div class="touch-controls">
+            <button type="button" class="touch-btn" id="touchDuck">↓ Agachar</button>
+            <button type="button" class="touch-btn jump" id="touchJump">↑ Saltar</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    Algoritmos UTN · Esto puede tardar unos segundos si el servidor estaba dormido
+  </footer>
+
+  <script>
+    // ========= 1. DESPERTAR Y VERIFICAR SERVIDOR =========
+    const nuevaUrl = "https://servidormultiusuariobackup-xugt.onrender.com";
+    const antiguaUrl = "https://algoritmos2.clasesparticularesutn.com.ar";
+    const smalltalkUrl = "https://servidorsmalltalk.onrender.com";
+
+    const loaderCard = document.getElementById("loaderCard");
+    const mainTitle = document.getElementById("mainTitle");
+    const mainSubtitle = document.getElementById("mainSubtitle");
+    const progressFill = document.getElementById("progressFill");
+    const statusText = document.getElementById("statusText");
+    const elapsedText = document.getElementById("elapsedText");
+    const readyBtn = document.getElementById("readyBtn");
+    const btnPauseRedirect = document.getElementById("btnPauseRedirect");
+    const countdownLabel = document.getElementById("countdownLabel");
+    const gameKicker = document.getElementById("gameKicker");
+
+    let serverReady = false;
+    let readyUrl = null;
+    let currentProgress = 4;
+    let currentStatusMsg = "Despertando servidor...";
+    let redirectPaused = false;
+    let gameState = "TITLE"; // TITLE | PLAYING | PAUSED | GAME_OVER
+    const startTime = Date.now();
+
+    fetch(smalltalkUrl, { mode: "no-cors" }).catch(() => {});
+
+    btnPauseRedirect.addEventListener("click", () => {
+      redirectPaused = true;
+      btnPauseRedirect.style.display = "none";
+      statusText.textContent = "Servidor conectado · Listo para ingresar";
+    });
+
+    function onServerReady(url) {
+      if (serverReady) return;
+      serverReady = true;
+      readyUrl = url;
+      currentProgress = 100;
+      progressFill.style.width = "100%";
+      loaderCard.classList.add("is-ready");
+      mainTitle.textContent = "¡La página está lista!";
+      mainSubtitle.textContent = "El servidor ya respondió. Hacé clic en el botón de abajo para entrar.";
+      gameKicker.textContent = "Podés seguir jugando o entrar a la aplicación desde el botón de arriba:";
+      readyBtn.href = url;
+      playSound("milestone");
+
+      if (gameState === "PLAYING") {
+        redirectPaused = true;
+        statusText.textContent = "Servidor conectado · Listo para ingresar";
+        return;
+      }
+
+      let left = 3;
+      btnPauseRedirect.style.display = "inline-block";
+      countdownLabel.textContent = String(left);
+      statusText.textContent = "Servidor listo · Redirigiendo automáticamente en 3s...";
+
+      const cd = setInterval(() => {
+        if (redirectPaused || gameState === "PLAYING") {
+          redirectPaused = true;
+          btnPauseRedirect.style.display = "none";
+          statusText.textContent = "Servidor conectado · Listo para ingresar";
+          clearInterval(cd);
+          return;
+        }
+        left -= 1;
+        if (left <= 0) {
+          clearInterval(cd);
+          window.location.href = readyUrl;
+        } else {
+          countdownLabel.textContent = String(left);
+          statusText.textContent = "Servidor listo · Redirigiendo automáticamente en " + left + "s...";
+        }
+      }, 1000);
+    }
+
+    async function checkServer() {
+      if (serverReady) return;
+      try {
+        currentStatusMsg = "Verificando nuevo servidor...";
+        await fetch(nuevaUrl, { mode: "no-cors" });
+        onServerReady(nuevaUrl);
+      } catch {
+        try {
+          currentStatusMsg = "Verificando servidor alternativo...";
+          await fetch(antiguaUrl, { mode: "no-cors" });
+          onServerReady(antiguaUrl);
+        } catch {
+          currentStatusMsg = "Iniciando servidor...";
+        }
+      }
+    }
+
+    setTimeout(checkServer, 600);
+    setInterval(checkServer, 2000);
+
+    setInterval(() => {
+      const sec = Math.floor((Date.now() - startTime) / 1000);
+      elapsedText.textContent = "Tiempo transcurrido: " + sec + "s";
+      if (!serverReady) {
+        const ratio = Math.min(1, (Date.now() - startTime) / 20000);
+        currentProgress = Math.max(4, Math.min(90, Math.round(90 * (1 - Math.pow(1 - ratio, 1.4)))));
+        progressFill.style.width = currentProgress + "%";
+        statusText.textContent = "Cargando (" + currentProgress + "%) · " + currentStatusMsg;
+      }
+    }, 250);
+
+    // ========= 2. SONIDOS WEB AUDIO =========
+    let audioCtx = null;
+    let isMuted = false;
+    function playSound(type) {
+      if (isMuted) return;
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+
+      const now = audioCtx.currentTime;
+      const tone = (freqStart, freqEnd, dur, wave, startOffset, vol) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = wave;
+        osc.frequency.setValueAtTime(freqStart, now + startOffset);
+        if (freqEnd) osc.frequency.exponentialRampToValueAtTime(freqEnd, now + startOffset + dur);
+        gain.gain.setValueAtTime(vol, now + startOffset);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + startOffset);
+        osc.stop(now + startOffset + dur);
+      };
+
+      if (type === "jump") tone(280, 560, 0.11, "sine", 0, 0.08);
+      if (type === "duck") tone(240, 140, 0.07, "triangle", 0, 0.05);
+      if (type === "collect") { tone(587, null, 0.12, "sine", 0, 0.07); tone(880, null, 0.14, "sine", 0.05, 0.07); }
+      if (type === "milestone") { [523, 659, 784, 1046].forEach((f, i) => tone(f, null, 0.14, "triangle", i * 0.06, 0.06)); }
+      if (type === "gameover") tone(220, 75, 0.28, "sawtooth", 0, 0.08);
+    }
+
+    // ========= 3. MINIJUEGO "SALTA EL BUG" =========
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const W = 920, H = 340, GROUND_Y = 278;
+    const HIGH_KEY = "algoritmos_utn_highscore";
+
+    const hudScore = document.getElementById("hudScore");
+    const hudRecord = document.getElementById("hudRecord");
+    const hudTokens = document.getElementById("hudTokens");
+    const btnPause = document.getElementById("btnPause");
+    const btnMute = document.getElementById("btnMute");
+    const overlay = document.getElementById("overlay");
+    const overlayTitle = document.getElementById("overlayTitle");
+    const overlayDesc = document.getElementById("overlayDesc");
+    const overlayBtn = document.getElementById("overlayBtn");
+
+    let highScore = Number(localStorage.getItem(HIGH_KEY) || 0) || 0;
+    hudRecord.textContent = String(highScore).padStart(4, "0");
+
+    let sim;
+    function resetSim() {
+      sim = {
+        p: { x: 84, y: GROUND_Y - 44, vy: 0, w: 38, h: 44, grounded: true, ducking: false, jumps: 0, cycle: 0, sx: 1, sy: 1 },
+        obstacles: [], tokens: [], particles: [], texts: [],
+        distance: 0, bonus: 0, tokenCount: 0, speed: 355,
+        spawnTimer: 0.75, tokenTimer: 1.2, groundOff: 0, gridOff: 0,
+        combo: 0, lastMilestone: 0, downHeld: false
+      };
+      hudScore.textContent = "0000";
+      hudTokens.textContent = "0";
+    }
+    resetSim();
+
+    function roundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function addParticles(x, y, color, n) {
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2, sp = 40 + Math.random() * 160;
+        sim.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, size: 3 + Math.random() * 3, color, life: 0.45, max: 0.45 });
+      }
+    }
+
+    function startGame() {
+      resetSim();
+      gameState = "PLAYING";
+      overlay.classList.add("hidden");
+      btnPause.style.display = "inline-block";
+      btnPause.textContent = "Pausar";
+      playSound("jump");
+    }
+
+    function togglePause() {
+      if (gameState === "PLAYING") {
+        gameState = "PAUSED";
+        btnPause.textContent = "Reanudar";
+        overlayTitle.textContent = "Juego en pausa";
+        overlayDesc.textContent = "Presioná Espacio o el botón para continuar.";
+        overlayBtn.textContent = "Reanudar";
+        overlay.classList.remove("hidden");
+      } else if (gameState === "PAUSED") {
+        gameState = "PLAYING";
+        btnPause.textContent = "Pausar";
+        overlay.classList.add("hidden");
+      }
+    }
+
+    function triggerJump() {
+      if (gameState === "TITLE" || gameState === "GAME_OVER") { startGame(); return; }
+      if (gameState === "PAUSED") { togglePause(); return; }
+      const p = sim.p;
+      if (p.grounded || p.jumps < 2) {
+        p.vy = p.grounded ? -595 : -530;
+        p.grounded = false;
+        p.jumps += 1;
+        p.ducking = false;
+        p.h = 44;
+        p.sx = 0.84; p.sy = 1.18;
+        playSound("jump");
+        addParticles(p.x + p.w / 2, p.y + p.h, "#38bdf8", 7);
+      }
+    }
+
+    function setDuck(active) {
+      sim.downHeld = active;
+      if (gameState !== "PLAYING") return;
+      const p = sim.p;
+      if (active) {
+        if (!p.grounded && p.vy < 450) p.vy = 520;
+        if (!p.ducking) {
+          p.ducking = true;
+          p.h = 24;
+          if (p.grounded) p.y += 20;
+          playSound("duck");
+        }
+      } else if (p.ducking) {
+        p.ducking = false;
+        p.h = 44;
+        if (p.grounded) p.y -= 20;
+      }
+    }
+
+    overlayBtn.addEventListener("click", () => gameState === "PAUSED" ? togglePause() : startGame());
+    btnPause.addEventListener("click", togglePause);
+    btnMute.addEventListener("click", () => {
+      isMuted = !isMuted;
+      btnMute.textContent = isMuted ? "Silenciado" : "Sonido";
+    });
+    canvas.addEventListener("pointerdown", (e) => { e.preventDefault(); triggerJump(); });
+    document.getElementById("touchJump").addEventListener("pointerdown", (e) => { e.preventDefault(); triggerJump(); });
+    const touchDuck = document.getElementById("touchDuck");
+    touchDuck.addEventListener("pointerdown", (e) => { e.preventDefault(); setDuck(true); });
+    ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => touchDuck.addEventListener(ev, () => setDuck(false)));
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
+        e.preventDefault();
+        if (!e.repeat) triggerJump();
+      } else if (e.code === "ArrowDown" || e.code === "KeyS") {
+        e.preventDefault();
+        setDuck(true);
+      } else if (e.code === "KeyP" || e.code === "Escape") {
+        if (gameState === "PLAYING" || gameState === "PAUSED") togglePause();
+      }
+    });
+    window.addEventListener("keyup", (e) => {
+      if (e.code === "ArrowDown" || e.code === "KeyS") setDuck(false);
+    });
+
+    let lastT = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.035, Math.max(0.001, (now - lastT) / 1000));
+      lastT = now;
+
+      if (gameState === "PLAYING") {
+        const p = sim.p;
+        sim.speed = Math.min(780, 355 + sim.distance * 0.015);
+        sim.distance += sim.speed * dt;
+        sim.groundOff = (sim.groundOff + sim.speed * dt) % 48;
+        sim.gridOff = (sim.gridOff + sim.speed * 0.25 * dt) % 60;
+
+        if (p.grounded) {
+          p.cycle += dt * (sim.speed / 28);
+        } else {
+          p.vy += (sim.downHeld ? 2450 : 1650) * dt;
+          p.y += p.vy * dt;
+          if (p.y >= GROUND_Y - p.h) {
+            p.y = GROUND_Y - p.h; p.vy = 0; p.grounded = true; p.jumps = 0;
+            p.sx = 1.15; p.sy = 0.86;
+          }
+        }
+        p.sx += (1 - p.sx) * Math.min(1, dt * 16);
+        p.sy += (1 - p.sy) * Math.min(1, dt * 16);
+
+        sim.spawnTimer -= dt;
+        if (sim.spawnTimer <= 0) {
+          const sc = Math.floor(sim.distance / 12) + sim.bonus;
+          const r = Math.random();
+          let kind = "BUG";
+          if (sc > 120 && r > 0.66) kind = "DRONE";
+          else if (sc > 60 && r > 0.38) kind = "STACK";
+          if (kind === "BUG") sim.obstacles.push({ kind, x: W + 40, y: GROUND_Y - 34, w: 38, h: 34, phase: 0 });
+          else if (kind === "STACK") sim.obstacles.push({ kind, x: W + 40, y: GROUND_Y - 56, w: 32, h: 56, phase: 0 });
+          else sim.obstacles.push({ kind, x: W + 40, y: Math.random() > 0.35 ? GROUND_Y - 60 : GROUND_Y - 96, w: 48, h: 26, phase: 0 });
+          const minGap = Math.max(0.68, 1.22 - (sim.speed - 355) / 850);
+          sim.spawnTimer = minGap + Math.random() * 0.72;
+        }
+
+        sim.tokenTimer -= dt;
+        if (sim.tokenTimer <= 0) {
+          sim.tokens.push({ x: W + 30, y: Math.random() > 0.45 ? GROUND_Y - 98 : GROUND_Y - 48, r: 11, phase: 0 });
+          sim.tokenTimer = 1.6 + Math.random() * 1.8;
+        }
+
+        for (let i = sim.obstacles.length - 1; i >= 0; i--) {
+          const o = sim.obstacles[i];
+          o.x -= (o.kind === "DRONE" ? sim.speed * 1.07 : sim.speed) * dt;
+          o.phase += dt * 10;
+          if (p.x + 6 < o.x + o.w - 5 && p.x + p.w - 6 > o.x + 5 && p.y + 5 < o.y + o.h - 4 && p.y + p.h - 3 > o.y + 4) {
+            playSound("gameover");
+            addParticles(p.x + p.w / 2, p.y + p.h / 2, "#f43f5e", 16);
+            const finalScore = Math.floor(sim.distance / 12) + sim.bonus;
+            const nuevoRecord = finalScore > highScore;
+            if (nuevoRecord) {
+              highScore = finalScore;
+              localStorage.setItem(HIGH_KEY, String(highScore));
+              hudRecord.textContent = String(highScore).padStart(4, "0");
+            }
+            gameState = "GAME_OVER";
+            btnPause.style.display = "none";
+            overlayTitle.textContent = nuevoRecord ? "¡Nuevo récord!" : "Fin del intento";
+            overlayDesc.textContent = "Puntaje: " + finalScore + " · Récord: " + highScore + " · Nodos: " + sim.tokenCount;
+            overlayBtn.textContent = "Jugar de nuevo";
+            overlay.classList.remove("hidden");
+            break;
+          }
+          if (o.x + o.w < -60) sim.obstacles.splice(i, 1);
+        }
+
+        for (let i = sim.tokens.length - 1; i >= 0; i--) {
+          const t = sim.tokens[i];
+          t.x -= sim.speed * dt;
+          t.phase += dt * 4;
+          const ty = t.y + Math.sin(t.phase) * 4;
+          if (Math.hypot(p.x + p.w / 2 - t.x, p.y + p.h / 2 - ty) < t.r + 22) {
+            sim.combo = Math.min(4, sim.combo + 1);
+            const pts = 25 * sim.combo;
+            sim.bonus += pts;
+            sim.tokenCount += 1;
+            hudTokens.textContent = String(sim.tokenCount);
+            playSound("collect");
+            addParticles(t.x, ty, "#22c55e", 10);
+            sim.texts.push({ x: t.x, y: ty - 10, text: "+" + pts, color: "#4ade80", life: 0.7 });
+            sim.tokens.splice(i, 1);
+          } else if (t.x < -30) {
+            sim.combo = 0;
+            sim.tokens.splice(i, 1);
+          }
+        }
+
+        for (let i = sim.particles.length - 1; i >= 0; i--) {
+          const pt = sim.particles[i];
+          pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 320 * dt; pt.life -= dt;
+          if (pt.life <= 0) sim.particles.splice(i, 1);
+        }
+        for (let i = sim.texts.length - 1; i >= 0; i--) {
+          const ft = sim.texts[i];
+          ft.y -= 36 * dt; ft.life -= dt;
+          if (ft.life <= 0) sim.texts.splice(i, 1);
+        }
+
+        const total = Math.floor(sim.distance / 12) + sim.bonus;
+        hudScore.textContent = String(total).padStart(4, "0");
+        const milestone = Math.floor(total / 500) * 500;
+        if (milestone >= 500 && milestone > sim.lastMilestone) {
+          sim.lastMilestone = milestone;
+          playSound("milestone");
+        }
+      }
+
+      // Dibujo
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (canvas.width !== W * dpr || canvas.height !== H * dpr) {
+        canvas.width = W * dpr; canvas.height = H * dpr;
+      }
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      ctx.fillStyle = "#0b1222";
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.06)";
+      ctx.lineWidth = 1;
+      for (let gx = -sim.gridOff; gx < W; gx += 60) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, GROUND_Y); ctx.stroke(); }
+      for (let gy = 50; gy < GROUND_Y; gy += 56) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, GROUND_Y); ctx.lineTo(W, GROUND_Y); ctx.stroke();
+
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+      for (let tx = -sim.groundOff; tx < W; tx += 48) { ctx.beginPath(); ctx.moveTo(tx, GROUND_Y + 14); ctx.lineTo(tx + 18, GROUND_Y + 14); ctx.stroke(); }
+
+      // Nodos
+      sim.tokens.forEach((t) => {
+        const ty = t.y + Math.sin(t.phase) * 4;
+        ctx.save(); ctx.translate(t.x, ty); ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = "#22c55e"; roundRect(-8, -8, 16, 16, 3); ctx.fill();
+        ctx.restore();
+      });
+
+      // Obstáculos
+      sim.obstacles.forEach((o) => {
+        if (o.kind === "BUG") {
+          ctx.fillStyle = "#e11d48"; roundRect(o.x + 4, o.y + 4, o.w - 8, o.h - 6, 10); ctx.fill();
+          ctx.fillStyle = "#fecdd3"; ctx.fillRect(o.x + 11, o.y + 12, 4, 4); ctx.fillRect(o.x + 23, o.y + 12, 4, 4);
+        } else if (o.kind === "STACK") {
+          ["#f43f5e", "#fb7185", "#f59e0b"].forEach((c, idx) => {
+            ctx.fillStyle = c; roundRect(o.x, o.y + idx * 19, o.w, 16, 4); ctx.fill();
+          });
+        } else {
+          ctx.fillStyle = "#f59e0b"; roundRect(o.x, o.y, o.w, o.h, 8); ctx.fill();
+          ctx.fillStyle = "#0f172a"; roundRect(o.x + 6, o.y + 6, o.w - 12, 12, 4); ctx.fill();
+          ctx.fillStyle = "#fef08a"; ctx.font = "700 9px monospace"; ctx.textAlign = "center"; ctx.fillText("NULL", o.x + o.w / 2, o.y + 15);
+        }
+      });
+
+      // Jugador
+      const p = sim.p;
+      ctx.save();
+      ctx.translate(p.x + p.w / 2, p.y + p.h);
+      ctx.scale(p.sx, p.sy);
+      ctx.fillStyle = "#38bdf8";
+      roundRect(-p.w / 2, -p.h, p.w, p.h - 5, 9); ctx.fill();
+      ctx.fillStyle = "#0f172a";
+      roundRect(-p.w / 2 + 6, -p.h + (p.ducking ? 4 : 8), p.w - 10, p.ducking ? 10 : 13, 4); ctx.fill();
+      ctx.fillStyle = gameState === "GAME_OVER" ? "#fb7185" : "#38bdf8";
+      ctx.fillRect(-4, -p.h + (p.ducking ? 7 : 12), 4, 4);
+      ctx.fillRect(6, -p.h + (p.ducking ? 7 : 12), 4, 4);
+      ctx.restore();
+
+      sim.particles.forEach((pt) => {
+        ctx.globalAlpha = Math.max(0, pt.life / pt.max);
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+      });
+      ctx.globalAlpha = 1;
+      sim.texts.forEach((ft) => {
+        ctx.fillStyle = ft.color;
+        ctx.font = "700 14px monospace";
+        ctx.fillText(ft.text, ft.x, ft.y);
+      });
+
+      ctx.restore();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
 </body>
 </html>
