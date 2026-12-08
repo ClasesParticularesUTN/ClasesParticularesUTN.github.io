@@ -2546,6 +2546,9 @@
                             <input id="reserva-cupon-input" type="text" autocomplete="off" placeholder="Ingres&aacute; tu c&oacute;digo" style="flex:1; min-width:0; border:1px solid #ccc; border-radius:8px; padding:9px 10px;">
                             <button id="reserva-cupon-aplicar" type="button" style="border:0; border-radius:8px; padding:9px 12px; background:#f3a661; color:#1a1a24; font-weight:800;">Aplicar</button>
                         </div>
+                        <button id="reserva-cupon-info" type="button" style="margin-top:8px; border:0; padding:0; background:transparent; color:#9a642f; font-size:0.78rem; font-weight:700; cursor:pointer;">
+                            &#191;C&oacute;mo consigo cupones?
+                        </button>
                         <div id="reserva-cupon-aplicado" style="display:none; margin-top:8px; color:#217a45; font-weight:700;"></div>
                         <div id="reserva-precio-final" style="margin-top:10px; padding-top:10px; border-top:1px solid #ddd;"></div>
                     </div>
@@ -2591,6 +2594,7 @@
                     let cuponReservaAplicado = window.reservaCuponAplicado || null;
                     const inputCupon = document.getElementById('reserva-cupon-input');
                     const btnCupon = document.getElementById('reserva-cupon-aplicar');
+                    const btnCuponInfo = document.getElementById('reserva-cupon-info');
                     const infoCupon = document.getElementById('reserva-cupon-aplicado');
                     const precioFinalEl = document.getElementById('reserva-precio-final');
                     const subtotalReserva = precioTotal;
@@ -2674,6 +2678,25 @@
                         inputCupon.value = '';
                         if (inputCupon.parentElement) inputCupon.parentElement.style.display = 'none';
                         renderPrecioReserva();
+                    });
+                    if (btnCuponInfo) btnCuponInfo.addEventListener('click', () => {
+                        Swal.fire({
+                            title: '¿Cómo consigo cupones?',
+                            html: `
+                                <div style="text-align:left; color:#333;">
+                                    <p style="margin-bottom:10px;">Podés conseguir cupones de descuento en estas situaciones:</p>
+                                    <ul style="margin:0 0 0 18px; line-height:1.55;">
+                                        <li><strong style="color:#c58a00;">Sacando fotos a los examenes que les tomen y mandándoselas al profesor.</strong></li>
+                                        <li>Deudas pendientes que quedaron de pagos anteriores.</li>
+                                        <li><strong style="color:#c58a00;">Recomendando a un compañero que termina anotándose y pagando.</strong></li>
+                                        <li>Problemas técnicos de nuestro lado, como caídas del QR o de la plataforma que generen demoras.</li>
+                                    </ul>
+                                </div>
+                            `,
+                            confirmButtonText: 'Entendido',
+                            confirmButtonColor: '#f3a661',
+                            customClass: { container: 'swal-modal-light' }
+                        });
                     });
                     if (inputCupon) inputCupon.addEventListener('keydown', (event) => {
                         if (event.key === 'Enter') {

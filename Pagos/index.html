@@ -183,7 +183,7 @@
         button.btn-pago:active { transform: translateY(0); }
 
         /* Modal overlay */
-        #modalQR, #modalExito, #modalInfoQR, #modalInfoCupon { position: fixed; top:0; left:0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); display: none; justify-content: center; align-items: center; z-index: 10001; padding: 24px; animation: fadeIn 0.25s ease; }
+        #modalQR, #modalExito, #modalInfoQR { position: fixed; top:0; left:0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); display: none; justify-content: center; align-items: center; z-index: 10001; padding: 24px; animation: fadeIn 0.25s ease; }
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         #modalQR .modal-inner, #modalExito .modal-inner { animation: modalIn 0.35s ease; }
         @keyframes modalIn { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
@@ -233,8 +233,6 @@
         .infoqr-container p { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 10px; }
         .infoqr-container ul { margin: 8px 0 16px 18px; color: var(--text-muted); font-size: 0.9rem; }
         .infoqr-container ul li { margin-bottom: 6px; }
-        .infoqr-container ul li.cupon-destacado { color: var(--text-main); font-weight: 700; }
-        .infoqr-container ul li.cupon-destacado i { color: var(--primary); margin-right: 4px; }
         .infoqr-actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
         .infoqr-actions button { flex: 1; min-width: 140px; }
 
@@ -627,22 +625,6 @@
     </div>
 </div>
 
-<div id="modalInfoCupon">
-    <div class="infoqr-container">
-        <h2><i class="fas fa-gift"></i> &#191;C&#243;mo consigo cupones?</h2>
-        <p>Pod&eacute;s conseguir cupones de descuento en estas situaciones:</p>
-        <ul>
-            <li class="cupon-destacado" style="color: #ffd23f;"><i class="fas fa-star" aria-hidden="true"></i>Sacando fotos a los examenes que les tomen y mandandoselas al profesor.</li>
-            <li>Deudas pendientes que quedaron de pagos anteriores.</li>
-            <li class="cupon-destacado" style="color: #ffd23f;"><i class="fas fa-star" aria-hidden="true"></i>Recomendando a un compa&ntilde;ero que termina anot&aacute;ndose y pagando.</li>
-            <li>Problemas t&eacute;cnicos de nuestro lado (ej: ca&iacute;da del QR/plataforma que gener&oacute; demoras).</li>
-        </ul>
-        <div class="infoqr-actions">
-            <button class="btn-pago" onclick="cerrarInfoCupon()" style="width:100%;">Entendido</button>
-        </div>
-    </div>
-</div>
-
 <div id="modalExito">
     <div class="exito-container">
         <div class="modal-inner">
@@ -832,7 +814,6 @@ function textoDescuentoCupon(descuentoStr) {
 }
 
 function aplicarCupon() {
-    ocultarHintCupon();
     if (!Alumno || !Alumno.correoElectronico) return;
     const input = document.getElementById("cuponInput");
     const codigo = input ? input.value : "";
@@ -873,31 +854,6 @@ function mostrarCuponAplicadoUI() {
     if (info) info.classList.remove("hidden");
     if (codigoSpan) codigoSpan.textContent = cuponAplicado ? cuponAplicado.codigo : "";
     if (detalleSpan) detalleSpan.textContent = cuponAplicado ? textoDescuentoCupon(cuponAplicado.descuento) : "";
-}
-
-function mostrarHintCupon() {
-    const wrap = document.getElementById("btnCuponInfoWrap");
-    if (!wrap) return;
-    wrap.classList.add("is-hint-visible");
-    clearTimeout(window._cuponHintTimeout);
-    window._cuponHintTimeout = setTimeout(ocultarHintCupon, 8000);
-}
-
-function ocultarHintCupon() {
-    const wrap = document.getElementById("btnCuponInfoWrap");
-    if (wrap) wrap.classList.remove("is-hint-visible");
-    clearTimeout(window._cuponHintTimeout);
-}
-
-function abrirInfoCupon() {
-    ocultarHintCupon();
-    const modal = document.getElementById("modalInfoCupon");
-    if (modal) modal.style.display = "flex";
-}
-
-function cerrarInfoCupon() {
-    const modal = document.getElementById("modalInfoCupon");
-    if (modal) modal.style.display = "none";
 }
 
 function quitarCupon() {
@@ -1017,7 +973,6 @@ window.addEventListener("DOMContentLoaded", () => {
 
         cargarClases();
         initCompraHoras();
-        mostrarHintCupon();
     }
 });
 
