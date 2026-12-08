@@ -14,7 +14,6 @@
 
     <script src="/precios.js" charset="UTF-8"></script>
     <script src="PagosPersonalizados.js" charset="UTF-8"></script>
-    <script src="cupones.js" charset="UTF-8"></script>
     <style>
         :root {
             --primary: #f3a661; --primary-dark: #d48b45; --primary-glow: rgba(243, 166, 97, 0.35);
@@ -502,22 +501,6 @@
             <span>Todas</span>
         </label>
     </div>
-    <div class="cupon-card is-visible" id="cuponCard">
-        <div class="cupon-row" id="cuponRow">
-            <i class="fas fa-tag" aria-hidden="true"></i>
-            <input type="text" id="cuponInput" placeholder="&#191;Ten&#233;s un cup&#243;n de descuento? Ingres&#225;lo" autocomplete="off" onfocus="ocultarHintCupon()" onkeydown="if(event.key==='Enter'){event.preventDefault();aplicarCupon();}">
-            <button type="button" class="btn-cupon" onclick="aplicarCupon()">Aplicar</button>
-            <div class="btn-cupon-info-wrap" id="btnCuponInfoWrap">
-                <button type="button" class="btn-cupon-info" onclick="abrirInfoCupon()" aria-label="&#191;C&#243;mo consigo cupones?" title="&#191;C&#243;mo consigo cupones?">?</button>
-                <span class="cupon-info-hint-ring" aria-hidden="true"></span>
-                <i class="fas fa-hand-pointer cupon-info-hint-icon" aria-hidden="true"></i>
-            </div>
-        </div>
-        <div class="cupon-aplicado hidden" id="cuponAplicadoInfo">
-            <span><i class="fas fa-check-circle" aria-hidden="true"></i> Cup&#243;n <strong id="cuponAplicadoCodigo"></strong> aplicado (<span id="cuponAplicadoDetalle"></span>)</span>
-            <button type="button" class="btn-quitar-cupon" onclick="quitarCupon()"><i class="fas fa-times"></i> Quitar</button>
-        </div>
-    </div>
     <div class="productos" id="productos"></div>
     <div class="packs-container" id="packsContainer" style="display: none;">
         <div class="packs-layout">
@@ -977,7 +960,6 @@ socket.on("connect", () => {
 });
 
 socket.on("pago_aprobado", () => {
-    if (cuponAplicado) marcarCuponComoUsado(cuponAplicado);
     cerrarQR();
     setProcessingUI(false);
     document.getElementById("modalExito").style.display = "flex";
@@ -1176,7 +1158,6 @@ function setModoPago(modo) {
     document.getElementById("productos").style.display = modo === 'clases' ? 'block' : 'none';
     document.getElementById("packsContainer").style.display = modo === 'pack' ? 'block' : 'none';
     document.getElementById("adminContainer").style.display = modo === 'admin' ? 'block' : 'none';
-    document.getElementById("cuponCard")?.classList.toggle('is-visible', modo === 'clases' || modo === 'pack');
     document.getElementById("totalContainer").style.display = 'none';
     document.querySelectorAll('.productos input[type="checkbox"]').forEach(cb => cb.checked = false);
     if (modo === 'pack') {
@@ -1655,12 +1636,7 @@ async function ejecutarPago({ lineas, referencias, tipoPago, desglose = null }) 
     generarNuevaOrdenId();
 
     const subtotal = redondearPrecio(lineas.reduce((acc, L) => acc + redondearPrecio(L.precio), 0));
-    const descuentoMonto = cuponAplicado ? calcularDescuentoCupon(subtotal, cuponAplicado.descuento) : 0;
-    const descuentoInfo = (cuponAplicado && descuentoMonto > 0)
-        ? { codigo: cuponAplicado.codigo, monto: descuentoMonto }
-        : null;
-
-    const { items, total_amount } = itemsYTotalParaMercadoPago(lineas, descuentoInfo);
+    const { items, total_amount } = itemsYTotalParaMercadoPago(lineas, null);
     const payload = {
         items,
         total_amount,
@@ -1669,8 +1645,7 @@ async function ejecutarPago({ lineas, referencias, tipoPago, desglose = null }) 
         external_reference: miOrdenId,
         tipoPago,
         desglose,
-        condicionPago: Alumno?.condicionPago || null,
-        cupon: descuentoInfo ? { codigo: descuentoInfo.codigo, descuento: cuponAplicado.descuento, montoDescontado: descuentoMonto } : null
+        condicionPago: Alumno?.condicionPago || null
     };
 
 
@@ -1684,7 +1659,6 @@ async function ejecutarPago({ lineas, referencias, tipoPago, desglose = null }) 
 
         const data = await res.json();
         if (metodoPago === 'online' && data.init_point) {
-            if (cuponAplicado) marcarCuponComoUsado(cuponAplicado);
             window.location.href = data.init_point;
         } else if (metodoPago === 'qr' && data.qr_data) {
             setProcessingUI(false);
@@ -1776,7 +1750,7 @@ function actualizarResumenPackClases() {
         pagoPackPendiente.lineas.reduce((total, linea) => total + linea.precio, 0) +
         clasesSeleccionadas.reduce((total, clase) => total + montoClaseConPack(clase), 0)
     );
-    const total = redondearPrecio(Math.max(subtotal - calcularDescuentoCupon(subtotal, cuponAplicado?.descuento), 0));
+    const total = redondearPrecio(subtotal);
     const totalEl = document.getElementById('packClasesTotal');
     if (totalEl) totalEl.textContent = total.toFixed(2).replace('.', ',');
 }
