@@ -644,13 +644,13 @@
       }
     }
 
-    function startGame() {
+    function startGame(playStartSound = true) {
       resetSim();
       gameState = "PLAYING";
       overlay.classList.add("hidden");
       btnPause.style.display = "inline-block";
       btnPause.textContent = "Pausar";
-      playSound("jump");
+      if (playStartSound) playSound("jump");
     }
 
     function togglePause() {
@@ -729,6 +729,8 @@
     window.addEventListener("keyup", (e) => {
       if (e.code === "ArrowDown" || e.code === "KeyS") setDuck(false);
     });
+
+    startGame(false);
 
     let lastT = performance.now();
     function loop(now) {
