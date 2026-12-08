@@ -2333,10 +2333,11 @@
                     : precioTP2h;
             })();
             const precioConsultaValor = (mod === 'grupal' ? PRECIOS.grupal.consulta1h : PRECIOS.individual.consulta1h) * selectedSlots.length;
-            const totalFinalTP = precioTPValor * (mod === 'grupal' ? integrantes.length : 1);
-            const totalFinalConsulta = precioConsultaValor * (mod === 'grupal' ? integrantes.length : 1);
+            const totalFinalTP = precioTPValor;
+            const totalFinalConsulta = precioConsultaValor;
             const formatearPrecioFinal = (monto) => {
-                return ' <span class="diff-amount" style="display:none; font-weight:700;">(Precio final: ' + formatearMontoDeuda(monto) + ')</span>';
+                const leyenda = mod === 'grupal' ? 'Precio por persona' : 'Precio final';
+                return ' <span class="diff-amount" style="display:none; font-weight:700;">(' + leyenda + ': ' + formatearMontoDeuda(monto) + ')</span>';
             };
             window.actualizarVisibilidadDiff = function(checkbox) {
                 if (!checkbox) return;
@@ -2563,7 +2564,7 @@
             `;
 
             window.reservaCuponAplicado = null;
-            window.reservaPrecioNeto = precioTotal;
+            window.reservaPrecioNeto = mod === 'grupal' ? precioPorPersona : precioTotal;
             window.reservaDescuento = 0;
 
             const result = await Swal.fire({
@@ -2640,10 +2641,16 @@
                         const descuento = cuponReservaAplicado
                             ? calcularDescuentoReserva(subtotalReserva, cuponReservaAplicado.descuento)
                             : 0;
-                        const neto = Math.round(Math.max(0, subtotalReserva - descuento) * 100) / 100;
+                        const netoTotal = Math.round(Math.max(0, subtotalReserva - descuento) * 100) / 100;
+                        const netoPorPersona = mod === 'grupal'
+                            ? Math.round(netoTotal / integrantes.length * 100) / 100
+                            : netoTotal;
+                        const descuentoPorPersona = mod === 'grupal'
+                            ? Math.round(descuento / integrantes.length * 100) / 100
+                            : descuento;
                         window.reservaCuponAplicado = cuponReservaAplicado;
-                        window.reservaPrecioNeto = neto;
-                        window.reservaDescuento = descuento;
+                        window.reservaPrecioNeto = netoPorPersona;
+                        window.reservaDescuento = descuentoPorPersona;
                         if (infoCupon) {
                             infoCupon.style.display = cuponReservaAplicado ? 'block' : 'none';
                             infoCupon.textContent = cuponReservaAplicado
@@ -2652,8 +2659,8 @@
                         }
                         if (precioFinalEl) {
                             precioFinalEl.innerHTML = cuponReservaAplicado
-                                ? `Subtotal: <strong>${formatearMontoDeuda(subtotalReserva)}</strong><br>Descuento: <strong>-${formatearMontoDeuda(descuento)}</strong><br>Total a pagar: <strong>${formatearMontoDeuda(neto)}</strong>`
-                                : `Total a pagar: <strong>${formatearMontoDeuda(subtotalReserva)}</strong>`;
+                                ? `Subtotal por persona: <strong>${formatearMontoDeuda(mod === 'grupal' ? precioPorPersona : subtotalReserva)}</strong><br>Descuento por persona: <strong>-${formatearMontoDeuda(descuentoPorPersona)}</strong><br>Total por persona: <strong>${formatearMontoDeuda(netoPorPersona)}</strong>`
+                                : `Total${mod === 'grupal' ? ' por persona' : ' a pagar'}: <strong>${formatearMontoDeuda(mod === 'grupal' ? precioPorPersona : subtotalReserva)}</strong>`;
                         }
                     };
                     if (btnCupon) btnCupon.addEventListener('click', () => {
@@ -2733,7 +2740,7 @@
                 const cupónReserva = window.reservaCuponAplicado || null;
                 const precioNetoReserva = Number.isFinite(window.reservaPrecioNeto)
                     ? window.reservaPrecioNeto
-                    : precioTotal;
+                    : (mod === 'grupal' ? precioPorPersona : precioTotal);
                 const descuentoReserva = Number.isFinite(window.reservaDescuento)
                     ? window.reservaDescuento
                     : 0;
@@ -2838,8 +2845,9 @@ ${textoFechas}`
                 });
                 let precioNetoAsignado = 0;
                 gruposReserva.forEach((grupo, indice) => {
-                    const precioNetoCalculado = precioTotal > 0
-                        ? Math.round(grupo.precio * (precioNetoReserva / precioTotal) * 100) / 100
+                    const baseParaDescuento = mod === 'grupal' ? precioPorPersona : precioTotal;
+                    const precioNetoCalculado = baseParaDescuento > 0
+                        ? Math.round(grupo.precio * (precioNetoReserva / baseParaDescuento) * 100) / 100
                         : 0;
                     grupo.precioNeto = indice === gruposReserva.length - 1
                         ? precioNetoReserva - precioNetoAsignado
@@ -2879,7 +2887,7 @@ ${textoFechas}`
                         "metodoDePago": "",
                         "integrantes": integrantes,
                         "precio": precioNetoReserva,
-                        "subtotal": precioTotal,
+                        "subtotal": mod === 'grupal' ? precioPorPersona : precioTotal,
                         "descuento": descuentoReserva,
                         "codigoCupon": cupónReserva?.codigo || "",
                         "nombre": Alumno.nombre,
