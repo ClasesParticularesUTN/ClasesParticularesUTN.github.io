@@ -34,20 +34,7 @@
  */
 
 const HORARIOS_PERSONALIZADOS = {
-    "vmosquen@gmail.com": {
-        habilitadas: [],
-        deshabilitadas: [
-            { semana: 1, celda: "C3:D13" }, 
-
-        ]
-    },
-     "juanma.2000@hotmail.com": {
-        habilitadas: [],
-        deshabilitadas: [
-            { semana: 1, celda: "C3:D13" }, 
-
-        ]
-    },
+    
     
     // ── Podés agregar más alumnos debajo ──────────────────────────────────────
     // "otro.alumno@gmail.com": {
