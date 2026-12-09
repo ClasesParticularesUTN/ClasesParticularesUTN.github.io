@@ -669,9 +669,13 @@ const sessionData = sessionStorage.getItem("persona");
 let Alumno = sessionData ? JSON.parse(sessionData) : null;
 const GAS_URL = "https://servidorusuarios.onrender.com";
 const BASE_BACKEND = "https://mercadopago-di7q.onrender.com";
+const URLWhatsapp = "https://servidorwhatsappnuevo.onrender.com/send";
+const WHATSAPP_API_KEY = "1b886d9aaf4798d254b871ae8a35a0163397ec44bb7e4d7adba3c55b6d80107d";
 
 let miOrdenId = null;
 const socket = io(BASE_BACKEND);
+let pagoPendienteWhatsapp = null;
+const ordenesConfirmadasWhatsapp = new Set();
 let clases = [];
 let metodoPago = 'qr';
 let modoPago = 'clases'; // 'clases' | 'pack' | 'admin'
@@ -910,12 +914,72 @@ function generarNuevaOrdenId() {
     if (socket.connected) socket.emit("join", miOrdenId);
 }
 
+function registrarPagoPendienteWhatsapp(lineas, total) {
+    pagoPendienteWhatsapp = {
+        ordenId: miOrdenId,
+        lineas: lineas.map(linea => ({ title: linea.title, precio: redondearPrecio(linea.precio) })),
+        total: redondearPrecio(total)
+    };
+}
+
+async function enviarConfirmacionPagoWhatsapp() {
+    const pago = pagoPendienteWhatsapp;
+    if (!pago || !pago.ordenId || ordenesConfirmadasWhatsapp.has(pago.ordenId)) return;
+    ordenesConfirmadasWhatsapp.add(pago.ordenId);
+
+    let telefono = String(Alumno?.telefono || "").replace(/\D/g, "");
+    if (!telefono) {
+        console.warn("[WhatsApp] No se envió la confirmación: el alumno no tiene un teléfono cargado.");
+        return;
+    }
+    if (!telefono.startsWith("54")) {
+        telefono = telefono.startsWith("9") ? "54" + telefono : "549" + telefono;
+    }
+
+    const formatoMonto = monto => new Intl.NumberFormat("es-AR", {
+        style: "currency",
+        currency: "ARS",
+        minimumFractionDigits: 2
+    }).format(monto);
+    const detalle = pago.lineas
+        .map(linea => `• ${linea.title}: ${formatoMonto(linea.precio)}`)
+        .join("\n");
+    const saludo = Alumno?.nombre ? `¡Hola *${Alumno.nombre}*!` : "¡Hola!";
+    const mensaje = `🎓 *Clases Particulares UTN*
+${saludo}
+
+Confirmamos que tu pago fue acreditado correctamente.
+
+🧾 *Detalle del pago:*
+${detalle}
+
+💰 *Total: ${formatoMonto(pago.total)}*
+
+¡Gracias!`;
+
+    try {
+        const response = await fetch(URLWhatsapp, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-api-key": WHATSAPP_API_KEY },
+            body: JSON.stringify({ to: "+" + telefono, message: mensaje }),
+            signal: AbortSignal.timeout(15000)
+        });
+        if (!response.ok) {
+            const texto = await response.text();
+            console.warn("[WhatsApp] El servidor respondió con error al enviar la confirmación de pago. Código:", response.status, texto);
+        }
+    } catch (error) {
+        console.error("[WhatsApp] No se pudo enviar la confirmación del pago:", error);
+    }
+}
+
 socket.on("connect", () => {
     if (!miOrdenId) generarNuevaOrdenId();
     else socket.emit("join", miOrdenId);
 });
 
 socket.on("pago_aprobado", () => {
+    void enviarConfirmacionPagoWhatsapp();
     cerrarQR();
     setProcessingUI(false);
     document.getElementById("modalExito").style.display = "flex";
@@ -1019,6 +1083,7 @@ async function generarQRPersonalizado({ precio, titulo, referencia }) {
     generarNuevaOrdenId();
 
     const { items, total_amount } = itemsYTotalParaMercadoPago([{ title: titulo, precio: Number(precio) }]);
+    registrarPagoPendienteWhatsapp([{ title: titulo, precio: Number(precio) }], total_amount);
     const payload = {
         items,
         total_amount,
@@ -1592,6 +1657,7 @@ async function ejecutarPago({ lineas, referencias, tipoPago, desglose = null }) 
 
     const subtotal = redondearPrecio(lineas.reduce((acc, L) => acc + redondearPrecio(L.precio), 0));
     const { items, total_amount } = itemsYTotalParaMercadoPago(lineas, null);
+    registrarPagoPendienteWhatsapp(lineas, total_amount);
     const payload = {
         items,
         total_amount,
@@ -1793,6 +1859,7 @@ async function generarQRAdmin() {
     generarNuevaOrdenId();
 
     const { items, total_amount } = itemsYTotalParaMercadoPago([{ title: "Pago manual (Admin)", precio }]);
+    registrarPagoPendienteWhatsapp([{ title: "Pago manual (Admin)", precio }], total_amount);
     const payload = {
         items,
         total_amount,
