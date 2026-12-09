@@ -917,9 +917,77 @@ function generarNuevaOrdenId() {
 function registrarPagoPendienteWhatsapp(lineas, total) {
     pagoPendienteWhatsapp = {
         ordenId: miOrdenId,
-        lineas: lineas.map(linea => ({ title: linea.title, precio: redondearPrecio(linea.precio) })),
+        lineas: lineas.map(linea => ({
+            title: linea.title,
+            precio: redondearPrecio(linea.precio),
+            ...(linea.codigo != null ? { codigo: linea.codigo } : {})
+        })),
         total: redondearPrecio(total)
     };
+}
+
+function construirMensajeConfirmacionPago(lineas, total) {
+    const formatoMonto = monto => new Intl.NumberFormat("es-AR", {
+        style: "currency",
+        currency: "ARS",
+        minimumFractionDigits: 2
+    }).format(monto);
+    const detalle = lineas.map(linea => {
+        const reserva = linea.codigo == null
+            ? null
+            : clases.find(clase => String(clase.codigo) === String(linea.codigo));
+        const titulo = reserva ? `${linea.title} (${reserva.horas}h)` : linea.title;
+        return `• ${titulo}: ${formatoMonto(linea.precio)}`;
+    }).join("\n");
+    const saludo = Alumno?.nombre ? `¡Hola *${Alumno.nombre}*!` : "¡Hola!";
+
+    return `🎓 *Clases Particulares UTN*
+${saludo}
+
+Confirmamos que tu pago fue acreditado correctamente.
+
+🧾 *Detalle del pago:*
+${detalle}
+
+💰 *Total: ${formatoMonto(total)}*
+
+¡Gracias!`;
+}
+
+function mensaje() {
+    let lineas;
+    let total;
+
+    if (pagoPackPendiente) {
+        const clasesSeleccionadas = getClasesPackSeleccionadas();
+        lineas = [...pagoPackPendiente.lineas];
+        clasesSeleccionadas.forEach(clase => {
+            const monto = montoClaseConPack(clase);
+            if (monto > 0) {
+                lineas.push({
+                    title: esPackConDeuda() ? `Interés ${clase.modalidad}` : clase.modalidad,
+                    precio: monto,
+                    codigo: clase.codigo
+                });
+            }
+        });
+        total = redondearPrecio(lineas.reduce((suma, linea) => suma + redondearPrecio(linea.precio), 0));
+    } else {
+        const seleccionadas = Array.from(document.querySelectorAll('.productos input[type="checkbox"]:checked'))
+            .map(checkbox => clases[checkbox.value])
+            .filter(Boolean);
+        if (!seleccionadas.length) {
+            console.warn("[WhatsApp] Seleccioná al menos una clase para previsualizar el mensaje.");
+            return;
+        }
+        const calculo = calcularPagoClases(seleccionadas);
+        lineas = calculo.lineas;
+        total = calculo.total;
+    }
+
+    const texto = construirMensajeConfirmacionPago(lineas, total);
+    console.log(texto);
+    return texto;
 }
 
 async function enviarConfirmacionPagoWhatsapp() {
@@ -936,32 +1004,13 @@ async function enviarConfirmacionPagoWhatsapp() {
         telefono = telefono.startsWith("9") ? "54" + telefono : "549" + telefono;
     }
 
-    const formatoMonto = monto => new Intl.NumberFormat("es-AR", {
-        style: "currency",
-        currency: "ARS",
-        minimumFractionDigits: 2
-    }).format(monto);
-    const detalle = pago.lineas
-        .map(linea => `• ${linea.title}: ${formatoMonto(linea.precio)}`)
-        .join("\n");
-    const saludo = Alumno?.nombre ? `¡Hola *${Alumno.nombre}*!` : "¡Hola!";
-    const mensaje = `🎓 *Clases Particulares UTN*
-${saludo}
-
-Confirmamos que tu pago fue acreditado correctamente.
-
-🧾 *Detalle del pago:*
-${detalle}
-
-💰 *Total: ${formatoMonto(pago.total)}*
-
-¡Gracias!`;
+    const texto = construirMensajeConfirmacionPago(pago.lineas, pago.total);
 
     try {
         const response = await fetch(URLWhatsapp, {
             method: "POST",
             headers: { "Content-Type": "application/json", "x-api-key": WHATSAPP_API_KEY },
-            body: JSON.stringify({ to: "+" + telefono, message: mensaje }),
+            body: JSON.stringify({ to: "+" + telefono, message: texto }),
             signal: AbortSignal.timeout(15000)
         });
         if (!response.ok) {
