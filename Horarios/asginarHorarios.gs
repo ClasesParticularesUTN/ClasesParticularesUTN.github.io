@@ -13,7 +13,7 @@ function testearRecordatorio() {
 }
 
 
-function asignarHorario(correo, celdas, num, integrantes, precio, nombre, principal, sinCorreo, codigoReserva) {
+function asignarHorario(correo, celdas, num, integrantes, precio, nombre, principal, sinCorreo, codigoReserva, mensajePersonalizado) {
 
   const estaVacio = (v) =>
     v === undefined ||
@@ -90,7 +90,8 @@ function asignarHorario(correo, celdas, num, integrantes, precio, nombre, princi
     enviarRecordatorioReserva(
       resultados[0].nombre,
       obtenerTelefono(correo),
-      fechas
+      fechas,
+      mensajePersonalizado
     );
   }
 

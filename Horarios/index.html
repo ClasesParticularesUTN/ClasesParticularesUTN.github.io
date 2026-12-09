@@ -2499,6 +2499,10 @@
                     <span>Desplazar 30 minutos el horario de inicio y de finalización</span>
                 </label>
             ` : '';
+            const htmlUbicacion = isAdmin ? `
+                <label for="swal-reserva-ubicacion" style="display:block; margin-top:14px; font-weight:700;">Ubicación</label>
+                <input id="swal-reserva-ubicacion" type="text" autocomplete="street-address" placeholder="Ingresá la ubicación" style="width:100%; box-sizing:border-box; margin-top:6px; border:1px solid #ccc; border-radius:8px; padding:9px 10px;">
+            ` : '';
 
             const esPrimeraVezTyC = !yaVioTerminosHorarios();
             const esPrimeraReserva = localStorage.getItem('primeraReserva') === null;
@@ -2560,6 +2564,7 @@
                             ${esPrimeraVezTyC ? '<p id="swal-tyc-hint" class="swal-tyc-hint">La primera vez debés abrir y leer los términos para poder confirmar.</p>' : ''}
                         </div>
                     </div>
+                    ${htmlUbicacion}
                 </div>
             `;
 
@@ -2586,8 +2591,16 @@
                         Swal.showValidationMessage('Debés aceptar los términos y condiciones para confirmar la reserva.');
                         return false;
                     }
+                    const ubicacion = isAdmin
+                        ? document.getElementById('swal-reserva-ubicacion')?.value.trim() || ''
+                        : '';
+                    if (isAdmin && !ubicacion) {
+                        Swal.showValidationMessage('Ingresá la ubicación para la reserva.');
+                        return false;
+                    }
                     return {
-                        aplicarMediaHora: puedeReservarEnMediaHora && document.getElementById('swal-reserva-media-hora')?.checked === true
+                        aplicarMediaHora: puedeReservarEnMediaHora && document.getElementById('swal-reserva-media-hora')?.checked === true,
+                        ubicacion
                     };
                 },
                 didOpen: () => {
@@ -2735,6 +2748,7 @@
 
             if (result.isConfirmed) {
                 const aplicarMediaHora = result.value?.aplicarMediaHora === true;
+                const ubicacionReserva = result.value?.ubicacion || '';
                 if (!(await verificarCondicionPagoAntesDeReservar())) return;
 
                 const cupónReserva = window.reservaCuponAplicado || null;
@@ -2824,7 +2838,7 @@ ${textoFechas}`
                 ];
                 if (bloqueModalidad) partes.push(bloqueModalidad);
                 if (bloquePrecioFinal) partes.push(bloquePrecioFinal);
-                partes.push(`📌 *Importante:* si necesitás modificar o cancelar la reserva, podés avisarnos por este chat.`);
+                if (ubicacionReserva) partes.push(`📍 *Ubicación:* ${ubicacionReserva}`);
                 partes.push('¡Te esperamos en clase! 💻🚀');
                 const mensajeEstructurado = partes.join('\n\n');
 
@@ -2935,7 +2949,7 @@ ${textoFechas}`
 
                     document.getElementById('loader-overlay').style.display = 'none';
                     if (recordatorio === 'Whatsapp') {
-                        void enviarRecordatorioReserva(Alumno.nombre, Alumno.telefono, textoFechas, materia, { precioFinal: precioFinalRecordatorio, modalidad: modalidadRecordatorio, etiquetaPrecio: etiquetaPrecioRecordatorio });
+                        void enviarRecordatorioReserva(Alumno.nombre, Alumno.telefono, textoFechas, materia, { precioFinal: precioFinalRecordatorio, modalidad: modalidadRecordatorio, etiquetaPrecio: etiquetaPrecioRecordatorio, ubicacion: ubicacionReserva });
                     }
 
                     await Swal.fire({ icon: 'success', title: 'Reserva completada', html: '<span style="color: #ff5f5f; font-weight: 600;">Por favor, revise su correo electrónico</span>', confirmButtonColor: '#f3a661' });
@@ -3088,10 +3102,11 @@ ${textoFechas}`
         }
     }
 
-    const { precioFinal = null, modalidad = null, etiquetaPrecio = 'Precio final' } = opciones;
+    const { precioFinal = null, modalidad = null, etiquetaPrecio = 'Precio final', ubicacion = '' } = opciones;
 
     const bloqueModalidad = modalidad ? `👥 *Modalidad:* ${modalidad}` : null;
     const bloquePrecioFinal = precioFinal ? `💰 *${etiquetaPrecio}:* ${precioFinal}` : null;
+    const bloqueUbicacion = ubicacion ? `📍 *Ubicación:* ${ubicacion}` : null;
 
     const partes = [
         `🎓 *Clases Particulares UTN*
@@ -3108,6 +3123,7 @@ ${fechaTexto}`
 
     if (bloqueModalidad) partes.push(bloqueModalidad);
     if (bloquePrecioFinal) partes.push(bloquePrecioFinal);
+    if (bloqueUbicacion) partes.push(bloqueUbicacion);
     partes.push('¡Nos vemos en clase! 💻🚀');
 
     const mensajeEstructurado = partes.join('\n\n');
