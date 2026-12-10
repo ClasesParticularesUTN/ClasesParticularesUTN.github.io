@@ -35,7 +35,12 @@
 
 const HORARIOS_PERSONALIZADOS = {
     
-    
+    "suaffine@gmail.com": {
+        deshabilitadas: [
+            { semana: 0, celda: "B11:F13" },      // Semana actual  - Jueves 16:00 → ocupado
+            { semana: 1, celda: "B11:F13" },      // Próxima semana - Jueves 17:00 → ocupado
+        ]
+    }
     // ── Podés agregar más alumnos debajo ──────────────────────────────────────
     // "otro.alumno@gmail.com": {
     //     habilitadas: [

@@ -474,6 +474,8 @@
         .pack-clases-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
         .pack-clase-option { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 14px; background: rgba(128,128,128,0.1); border: 1px solid var(--glass-border); cursor: pointer; }
         .pack-clase-option input { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--primary); }
+        .pack-clase-option.is-obligatoria { cursor: default; opacity: 0.82; }
+        .pack-clase-option.is-obligatoria input { cursor: default; }
         .pack-clase-option .pack-clase-info { min-width: 0; flex: 1; }
         .pack-clase-option strong { display: block; color: var(--text-main); font-size: 0.9rem; }
         .pack-clase-option span { display: block; color: var(--text-muted); font-size: 0.76rem; }
@@ -1757,7 +1759,7 @@ function mostrarModalPackClases() {
     const subtituloEl = document.getElementById('packClasesSubtitulo');
     if (subtituloEl) {
         subtituloEl.textContent = esPackConDeuda()
-            ? 'Con tu condición, al sumar estas clases solo se cobran sus intereses. Destildá las que quieras dejar para después.'
+            ? 'Con tu condición, estas clases son obligatorias al comprar el pack y solo se cobran sus intereses.'
             : 'El pack se puede pagar junto con estas clases. Destildá las que quieras dejar para después.';
     }
 
@@ -1771,11 +1773,12 @@ function mostrarModalPackClases() {
     clases.forEach(clase => {
         const label = document.createElement('label');
         label.className = 'pack-clase-option';
+        if (esPackConDeuda()) label.classList.add('is-obligatoria');
         const monto = montoClaseConPack(clase);
         const textoMonto = esPackConDeuda()
             ? `Solo interés: $${monto.toFixed(2)}`
             : `$${monto.toFixed(2)}`;
-        label.innerHTML = `<input type="checkbox" value="${clase.id}" checked onchange="actualizarResumenPackClases()">
+        label.innerHTML = `<input type="checkbox" value="${clase.id}" checked ${esPackConDeuda() ? 'disabled' : 'onchange="actualizarResumenPackClases()"'}>
             <span class="pack-clase-info"><strong>${clase.modalidad} - ${textoMonto}</strong><span>${clase.fecha} | ${clase.horas} hs</span></span>`;
         lista.appendChild(label);
     });
@@ -1784,6 +1787,7 @@ function mostrarModalPackClases() {
 }
 
 function getClasesPackSeleccionadas() {
+    if (esPackConDeuda()) return [...clases];
     return Array.from(document.querySelectorAll('#packClasesList input[type="checkbox"]:checked'))
         .map(checkbox => clases[checkbox.value])
         .filter(Boolean);
