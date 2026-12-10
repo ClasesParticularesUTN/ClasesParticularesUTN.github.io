@@ -10,7 +10,7 @@
     <script src="../precios.js"></script>
     <script src="./preciosActualizados.js"></script>
     <script src="./personalizados.js"></script>
-    <script src="./correosSoloConsultas.js"></script>
+    <script src="./Correossoloconsultas.js"></script>
     <script src="../Pagos/cupones.js" charset="UTF-8"></script>
     <!-- Sistema de permisos: orden importa, permisosMotor.js depende de los 3 anteriores -->
     <script src="./Permisos/permisos.js"></script>
@@ -1284,11 +1284,21 @@
                     ...opcionesSinSignal,
                     signal: AbortSignal.timeout(timeoutMs)
                 });
+                console.log('[Reserva] Respuesta HTTP:', {
+                    servidor: new URL(url).host,
+                    status: response.status,
+                    ok: response.ok,
+                    body: await response.clone().text()
+                });
                 if (!response.ok) {
                     throw new Error(`El servidor respondió con código ${response.status}.`);
                 }
                 return response;
             } catch (error) {
+                console.error('[Reserva] Error al comunicarse con el servidor:', {
+                    servidor: new URL(url).host,
+                    error
+                });
                 return solicitarReintentoPeticion(error, () => fetchDirectoConReintento(url, opciones, mensaje, timeoutMs), mensaje);
             }
         }
@@ -2970,7 +2980,7 @@ ${textoFechas}`
                         icon: 'error',
                         title: semanasReservadas.length ? 'Reserva parcial' : 'Error de red',
                         text: semanasReservadas.length
-                            ? 'Al menos una semana ya fue reservada, pero hubo un problema al completar la otra. Revisá "Mis Horarios" antes de volver a intentarlo.'
+                            ? 'Ya se reservó al menos un horario, pero no se pudo completar la reserva. Revisá "Mis Horarios" o contactanos antes de volver a intentarlo para evitar duplicados.'
                             : esTimeout
                             ? 'El servidor tardó demasiado en responder. Antes de reintentar, revisá en "Mis Horarios" si la reserva ya se hizo, para no duplicarla.'
                             : 'No se pudo completar la reserva. Intentá de nuevo.'
