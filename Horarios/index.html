@@ -2975,6 +2975,7 @@ ${textoFechas}`
                     location.reload();
                 } catch (e) {
                     document.getElementById('loader-overlay').style.display = 'none';
+                    console.error('[Reserva] Error inesperado al completar la reserva:', e);
                     const esTimeout = e && e.name === 'TimeoutError';
                     Swal.fire({
                         icon: 'error',
