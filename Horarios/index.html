@@ -2949,7 +2949,15 @@ ${textoFechas}`
 
                     document.getElementById('loader-overlay').style.display = 'none';
                     if (recordatorio === 'Whatsapp') {
-                        void enviarRecordatorioReserva(Alumno.nombre, Alumno.telefono, textoFechas, materia, { precioFinal: precioFinalRecordatorio, modalidad: modalidadRecordatorio, etiquetaPrecio: etiquetaPrecioRecordatorio, ubicacion: ubicacionReserva });
+                        const envioReserva = enviarRecordatorioReserva(Alumno.nombre, Alumno.telefono, textoFechas, materia, { precioFinal: precioFinalRecordatorio, modalidad: modalidadRecordatorio, etiquetaPrecio: etiquetaPrecioRecordatorio, ubicacion: ubicacionReserva });
+                        if (String(Alumno?.condicionPago) === 'PackConDeuda') {
+                            const mensajeRecargo = `Monto de la clase = ${formatearMontoDeuda(precioNetoReserva)},\nRecuerde que se cobran recargos por demoras en pagos. 5% inicial a las 24 horas + 1% diario.`;
+                            void envioReserva.then(envioExitoso => {
+                                if (envioExitoso) {
+                                    return enviarMensajeWhatsApp(Alumno.telefono, mensajeRecargo, 'el aviso de recargos por demora');
+                                }
+                            });
+                        }
                     }
 
                     await Swal.fire({ icon: 'success', title: 'Reserva completada', html: '<span style="color: #ff5f5f; font-weight: 600;">Por favor, revise su correo electrónico</span>', confirmButtonColor: '#f3a661' });
@@ -3092,16 +3100,6 @@ ${textoFechas}`
         })();
 
         function enviarRecordatorioReserva(nombre, telefono, fechaTexto, materia, opciones = {}) {
-    let telefonoLimpio = String(telefono).replace(/\D/g, ''); 
-    
-    if (!telefonoLimpio.startsWith('54')) {
-        if (telefonoLimpio.startsWith('9')) {
-            telefonoLimpio = '54' + telefonoLimpio;
-        } else {
-            telefonoLimpio = '549' + telefonoLimpio;
-        }
-    }
-
     const { precioFinal = null, modalidad = null, etiquetaPrecio = 'Precio final', ubicacion = '' } = opciones;
 
     const bloqueModalidad = modalidad ? `👥 *Modalidad:* ${modalidad}` : null;
@@ -3128,22 +3126,33 @@ ${fechaTexto}`
 
     const mensajeEstructurado = partes.join('\n\n');
 
-    void fetchSilencioso(URLWhatsapp, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-api-key': WHATSAPP_API_KEY },
-        body: JSON.stringify({ to: '+' + telefonoLimpio, message: mensajeEstructurado }),
-        signal: AbortSignal.timeout(15000)
-    })
-    .then(async response => {
-        if (!response.ok) {
-            const texto = await response.text().catch(() => '');
-            console.warn("[WhatsApp] El servidor de WhatsApp respondió con error. Código:", response.status, texto);
-        }
-    })
-    .catch(error => {
-        console.error("[WhatsApp] No se pudo enviar el recordatorio directo al servidor de WhatsApp:", error.name === 'TimeoutError' ? 'timeout (15s)' : error);
-    });
+    return enviarMensajeWhatsApp(telefono, mensajeEstructurado, 'el recordatorio directo al servidor de WhatsApp');
 }
+
+        function enviarMensajeWhatsApp(telefono, mensaje, contexto) {
+            let telefonoLimpio = String(telefono).replace(/\D/g, '');
+            if (!telefonoLimpio.startsWith('54')) {
+                telefonoLimpio = telefonoLimpio.startsWith('9') ? '54' + telefonoLimpio : '549' + telefonoLimpio;
+            }
+
+            return fetchSilencioso(URLWhatsapp, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'x-api-key': WHATSAPP_API_KEY },
+                body: JSON.stringify({ to: '+' + telefonoLimpio, message }),
+                signal: AbortSignal.timeout(15000)
+            })
+                .then(async response => {
+                    if (!response.ok) {
+                        const texto = await response.text().catch(() => '');
+                        console.warn(`[WhatsApp] El servidor respondió con error al enviar ${contexto}. Código:`, response.status, texto);
+                    }
+                    return response.ok;
+                })
+                .catch(error => {
+                    console.error(`[WhatsApp] No se pudo enviar ${contexto}:`, error.name === 'TimeoutError' ? 'timeout (15s)' : error);
+                    return false;
+                });
+        }
 
         function enviarNotificacionCancelacion(nombre, telefono, fechaTexto, razon, costoCancelacion) {
             let telefonoLimpio = String(telefono).replace(/\D/g, '');
