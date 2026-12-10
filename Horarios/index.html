@@ -3149,7 +3149,7 @@ ${fechaTexto}`
             return fetchSilencioso(URLWhatsapp, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'x-api-key': WHATSAPP_API_KEY },
-                body: JSON.stringify({ to: '+' + telefonoLimpio, message }),
+                body: JSON.stringify({ to: '+' + telefonoLimpio, message: mensaje }),
                 signal: AbortSignal.timeout(15000)
             })
                 .then(async response => {
