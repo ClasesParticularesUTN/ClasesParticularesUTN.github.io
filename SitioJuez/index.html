@@ -24,7 +24,7 @@
     }
     .page-wrap {
       width: 100%;
-      max-width: 960px;
+      max-width: 1200px;
       margin: auto;
       display: flex;
       flex-direction: column;
@@ -51,14 +51,9 @@
       justify-content: space-between;
       gap: 16px;
     }
-    .loader-brand-row {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-    }
+    .loader-brand-row { display: flex; align-items: center; gap: 16px; }
     .spinner {
-      width: 48px;
-      height: 48px;
+      width: 48px; height: 48px;
       border-radius: 50%;
       border: 4px solid rgba(51, 65, 85, 0.7);
       border-top-color: #38bdf8;
@@ -66,8 +61,7 @@
       flex-shrink: 0;
     }
     .check-circle {
-      width: 48px;
-      height: 48px;
+      width: 48px; height: 48px;
       border-radius: 50%;
       background: rgba(52, 211, 153, 0.16);
       border: 2px solid #34d399;
@@ -81,7 +75,6 @@
     }
     .loader-card.is-ready .spinner { display: none; }
     .loader-card.is-ready .check-circle { display: flex; }
-
     @keyframes spin { to { transform: rotate(360deg); } }
 
     .title-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
@@ -108,257 +101,204 @@
     }
     .btn-pause-redirect:hover { background: #334155; }
 
-    /* Barra de progreso */
     .progress-wrap { margin-top: 16px; }
     .progress-track {
       position: relative;
-      width: 100%;
-      height: 14px;
+      width: 100%; height: 14px;
       background: #1e293b;
       border: 1px solid rgba(71, 85, 105, 0.6);
       border-radius: 6px;
       overflow: hidden;
     }
     .progress-fill {
-      height: 100%;
-      width: 4%;
+      height: 100%; width: 4%;
       background: linear-gradient(90deg, #38bdf8, #34d399);
       transition: width 0.3s ease-out;
     }
     .loader-card.is-ready .progress-fill { background: #34d399; }
     .progress-shimmer {
-      position: absolute;
-      inset: 0 auto 0 0;
-      width: 33%;
+      position: absolute; inset: 0 auto 0 0; width: 33%;
       background: linear-gradient(90deg, transparent, rgba(255,255,255,0.28), transparent);
       animation: shimmer 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
       pointer-events: none;
     }
     .loader-card.is-ready .progress-shimmer { display: none; }
-    @keyframes shimmer {
-      0% { transform: translateX(-100%); }
-      100% { transform: translateX(350%); }
-    }
+    @keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(350%); } }
 
     .status-row {
       margin-top: 8px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 0.85rem;
-      color: #e2e8f0;
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+      font-size: 0.85rem; color: #e2e8f0;
     }
-    .timer-meta {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 0.78rem;
-      color: #94a3b8;
-    }
+    .timer-meta { font-family: "JetBrains Mono", monospace; font-size: 0.78rem; color: #94a3b8; }
 
-    /* Botón destacado al terminar de cargar */
+    /* Botón destacado al finalizar carga */
     .ready-cta-wrap {
       display: none;
-      margin-top: 18px;
-      padding-top: 16px;
+      margin-top: 18px; padding-top: 16px;
       border-top: 1px solid rgba(52, 211, 153, 0.25);
     }
     .loader-card.is-ready .ready-cta-wrap { display: block; }
-    .ready-cta-box {
-      position: relative;
-      width: 100%;
-      animation: popIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
-    }
+    .ready-cta-box { position: relative; width: 100%; animation: popIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
     .pulse-ring, .pulse-ring-2 {
-      position: absolute;
-      inset: 0;
-      border-radius: 12px;
-      border: 2px solid #34d399;
+      position: absolute; inset: 0; border-radius: 12px; border: 2px solid #34d399;
       pointer-events: none;
       animation: ringPulse 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
     }
-    .pulse-ring-2 {
-      border-color: #5eead4;
-      animation-delay: 0.9s;
-    }
+    .pulse-ring-2 { border-color: #5eead4; animation-delay: 0.9s; }
     .ready-cta-btn {
-      position: relative;
-      overflow: hidden;
-      width: 100%;
-      min-height: 56px;
-      padding: 14px 28px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      font-size: 1.125rem;
-      font-weight: 800;
-      text-decoration: none;
-      color: #020617;
+      position: relative; overflow: hidden;
+      width: 100%; min-height: 56px; padding: 14px 28px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      font-size: 1.125rem; font-weight: 800; text-decoration: none; color: #020617;
       background: linear-gradient(90deg, #34d399, #6ee7b7, #5eead4);
       border-radius: 12px;
       box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.35), 0 0 40px rgba(52, 211, 153, 0.55);
       animation: attentionBeat 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
     }
-    .ready-cta-btn:hover {
-      animation: none;
-      filter: brightness(1.06);
-    }
+    .ready-cta-btn:hover { animation: none; filter: brightness(1.06); }
     .btn-sheen {
-      position: absolute;
-      inset: 0 auto 0 0;
-      width: 33%;
+      position: absolute; inset: 0 auto 0 0; width: 33%;
       background: linear-gradient(90deg, transparent, rgba(255,255,255,0.6), transparent);
       animation: sheen 2.1s cubic-bezier(0.16, 1, 0.3, 1) infinite;
       pointer-events: none;
     }
-    @keyframes popIn {
-      0% { opacity: 0; transform: scale(0.92); }
-      65% { opacity: 1; transform: scale(1.04); }
-      100% { opacity: 1; transform: scale(1); }
+    @keyframes popIn { 0% { opacity: 0; transform: scale(0.92); } 65% { opacity: 1; transform: scale(1.04); } 100% { opacity: 1; transform: scale(1); } }
+    @keyframes ringPulse { 0% { opacity: 0.85; transform: scale(1); } 75%, 100% { opacity: 0; transform: scale(1.06, 1.35); } }
+    @keyframes attentionBeat { 0%, 100% { transform: scale(1); } 35% { transform: scale(1.03); } 55% { transform: scale(0.995); } 75% { transform: scale(1.02); } }
+    @keyframes sheen { 0%, 45% { transform: translateX(-140%) skewX(-18deg); } 100% { transform: translateX(380%) skewX(-18deg); } }
+
+    /* Grilla Juego + TOP Alumnos */
+    .game-kicker { font-size: 0.88rem; font-weight: 500; color: #cbd5e1; margin-bottom: 8px; padding-left: 4px; }
+    .arena-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      align-items: stretch;
     }
-    @keyframes ringPulse {
-      0% { opacity: 0.85; transform: scale(1); }
-      75%, 100% { opacity: 0; transform: scale(1.06, 1.35); }
-    }
-    @keyframes attentionBeat {
-      0%, 100% { transform: scale(1); }
-      35% { transform: scale(1.03); }
-      55% { transform: scale(0.995); }
-      75% { transform: scale(1.02); }
-    }
-    @keyframes sheen {
-      0%, 45% { transform: translateX(-140%) skewX(-18deg); }
-      100% { transform: translateX(380%) skewX(-18deg); }
+    @media (min-width: 1024px) {
+      .arena-grid { grid-template-columns: minmax(0, 1fr) 310px; }
     }
 
-    /* Sección del juego */
-    .game-kicker {
-      font-size: 0.88rem;
-      font-weight: 500;
-      color: #cbd5e1;
-      margin-bottom: 8px;
-      padding-left: 4px;
-    }
-    .game-card {
+    .game-card, .top-card {
       background: rgba(15, 23, 42, 0.92);
       border: 1px solid rgba(51, 65, 85, 0.7);
       border-radius: 14px;
       padding: 16px 20px;
       box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
     }
     .hud {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding-bottom: 12px;
-      margin-bottom: 12px;
-      border-bottom: 1px solid #1e293b;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid #1e293b;
     }
     .hud-stats {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 0.88rem;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      color: #cbd5e1;
+      font-family: "JetBrains Mono", monospace; font-size: 0.86rem;
+      display: flex; flex-wrap: wrap; gap: 10px; color: #cbd5e1;
     }
     .hud-stats .score { color: #38bdf8; font-weight: 700; }
     .hud-stats .record { color: #34d399; font-weight: 700; }
     .hud-actions { display: flex; gap: 8px; }
     .hud-btn {
-      padding: 7px 12px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: #e2e8f0;
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 8px;
-      cursor: pointer;
+      padding: 7px 12px; font-size: 0.78rem; font-weight: 600;
+      color: #e2e8f0; background: #1e293b; border: 1px solid #334155;
+      border-radius: 8px; cursor: pointer;
     }
     .hud-btn:hover { background: #334155; }
 
     .canvas-wrap {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 920 / 340;
-      border-radius: 10px;
-      overflow: hidden;
-      border: 1px solid #1e293b;
-      background: #0b1222;
-      user-select: none;
+      position: relative; width: 100%; min-height: 250px; aspect-ratio: 920 / 340;
+      border-radius: 10px; overflow: hidden; border: 1px solid #1e293b;
+      background: #0b1222; user-select: none;
     }
     canvas { width: 100%; height: 100%; display: block; cursor: pointer; touch-action: manipulation; }
 
     .overlay {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 16px;
-      background: rgba(2, 6, 23, 0.65);
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 14px 16px;
+      background: rgba(2, 6, 23, 0.78);
       backdrop-filter: blur(2px);
     }
     .overlay.hidden { display: none; }
-    .overlay h2 {
-      font-family: "Outfit", sans-serif;
-      font-size: clamp(1.3rem, 3vw, 1.85rem);
-      font-weight: 700;
-      margin-bottom: 6px;
+    .overlay h2 { font-family: "Outfit", sans-serif; font-size: clamp(1.2rem, 2.8vw, 1.75rem); font-weight: 700; }
+    .overlay-stats {
+      font-family: "JetBrains Mono", monospace; font-size: 0.85rem; color: #cbd5e1;
+      margin: 6px 0 12px;
     }
-    .overlay p { font-size: 0.88rem; color: #cbd5e1; max-width: 440px; margin-bottom: 14px; }
+    .overlay-desc { font-size: 0.86rem; color: #cbd5e1; max-width: 430px; margin: 6px 0 14px; }
+    .overlay-note { font-size: 0.78rem; color: #94a3b8; margin-bottom: 12px; }
+    .overlay-success { font-size: 0.86rem; font-weight: 600; color: #6ee7b7; margin-bottom: 12px; }
+
+    .top-form { width: 100%; max-width: 360px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 6px; }
+    .top-form-row { display: flex; gap: 8px; }
+    .top-input {
+      flex: 1; min-width: 0; min-height: 40px; padding: 8px 12px;
+      font-size: 0.88rem; color: #fff; background: #0f172a;
+      border: 1px solid #334155; border-radius: 8px; outline: none;
+    }
+    .top-input:focus { border-color: #38bdf8; }
+    .btn-save {
+      min-height: 40px; padding: 8px 16px; font-size: 0.84rem; font-weight: 700;
+      color: #020617; background: #34d399; border: none; border-radius: 8px; cursor: pointer;
+    }
+    .btn-save:hover { background: #6ee7b7; }
+    .btn-save:disabled { opacity: 0.6; cursor: default; }
+    .form-error { font-size: 0.76rem; color: #fda4af; text-align: left; }
+
     .btn-primary {
-      padding: 10px 22px;
-      min-height: 42px;
-      font-size: 0.9rem;
-      font-weight: 700;
-      color: #020617;
-      background: #38bdf8;
-      border: none;
-      border-radius: 8px;
-      cursor: pointer;
+      padding: 10px 22px; min-height: 40px; font-size: 0.88rem; font-weight: 700;
+      color: #020617; background: #38bdf8; border: none; border-radius: 8px; cursor: pointer;
     }
     .btn-primary:hover { background: #7dd3fc; }
 
     .controls-bar {
-      margin-top: 12px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      font-size: 0.78rem;
-      color: #94a3b8;
+      margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 10px; font-size: 0.78rem; color: #94a3b8;
     }
     .touch-controls { display: none; gap: 10px; width: 100%; }
     .touch-btn {
-      flex: 1;
-      min-height: 44px;
-      border-radius: 8px;
-      font-weight: 700;
-      font-size: 0.9rem;
-      border: 1px solid #334155;
-      background: #1e293b;
-      color: #f8fafc;
-      touch-action: manipulation;
+      flex: 1; min-height: 44px; border-radius: 8px; font-weight: 700; font-size: 0.9rem;
+      border: 1px solid #334155; background: #1e293b; color: #f8fafc; touch-action: manipulation;
     }
     .touch-btn.jump { background: #38bdf8; color: #020617; border-color: #38bdf8; }
     @media (max-width: 640px) { .touch-controls { display: flex; } }
 
-    .footer {
-      text-align: center;
-      font-size: 0.75rem;
-      color: #64748b;
-      padding-top: 18px;
+    /* TOP 3 Alumnos */
+    .top-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid #1e293b;
     }
+    .top-header h2 { font-family: "Outfit", sans-serif; font-size: 1.12rem; font-weight: 700; color: #fff; }
+    .top-header span { font-size: 0.75rem; color: #94a3b8; }
+    .top-list {
+      list-style: none; flex: 1;
+      display: flex; flex-direction: column; justify-content: center; gap: 10px;
+    }
+    .top-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 13px 12px; border-radius: 10px;
+      background: rgba(30, 41, 59, 0.45); border: 1px solid #1e293b;
+    }
+    .top-item.is-empty { background: rgba(2, 6, 23, 0.35); border-style: dashed; }
+    .top-item.is-highlight { background: rgba(16, 185, 129, 0.12); border-color: rgba(52, 211, 153, 0.45); }
+    .top-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .top-rank { font-family: "JetBrains Mono", monospace; font-size: 0.88rem; font-weight: 700; width: 24px; flex-shrink: 0; }
+    .rank-1 { color: #fcd34d; }
+    .rank-2 { color: #e2e8f0; }
+    .rank-3 { color: #fdba74; }
+    .top-name { font-size: 0.9rem; font-weight: 600; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .top-item.is-empty .top-name { color: #64748b; font-weight: 400; }
+    .top-item.is-highlight .top-name { color: #6ee7b7; }
+    .top-score { font-family: "JetBrains Mono", monospace; font-size: 0.98rem; font-weight: 700; color: #38bdf8; flex-shrink: 0; }
+    .top-item:first-child .top-score { color: #fcd34d; }
+    .top-item.is-empty .top-score { color: #475569; }
+    .top-footer { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(30, 41, 59, 0.8); font-size: 0.72rem; color: #94a3b8; }
+
+    .footer { text-align: center; font-size: 0.75rem; color: #64748b; padding-top: 18px; }
     @media (prefers-reduced-motion: reduce) {
-      .progress-shimmer, .ready-cta-box, .pulse-ring, .pulse-ring-2, .ready-cta-btn, .btn-sheen {
-        animation: none !important;
-      }
+      .progress-shimmer, .ready-cta-box, .pulse-ring, .pulse-ring-2, .ready-cta-btn, .btn-sheen { animation: none !important; }
     }
   </style>
 
@@ -411,42 +351,69 @@
       </div>
     </header>
 
-    <!-- Minijuego -->
+    <!-- Juego + TOP 3 Alumnos -->
     <section>
       <p class="game-kicker" id="gameKicker">
         Mientras carga la página, entretenete con este minijuego:
       </p>
-      <div class="game-card">
-        <div class="hud">
-          <div class="hud-stats">
-            <span>Puntaje: <span class="score" id="hudScore">0000</span></span>
-            <span>·</span>
-            <span>Récord: <span class="record" id="hudRecord">0000</span></span>
-            <span>·</span>
-            <span>Nodos: <span id="hudTokens">0</span></span>
+      <div class="arena-grid">
+        <div class="game-card">
+          <div class="hud">
+            <div class="hud-stats">
+              <span>Puntaje: <span class="score" id="hudScore">0000</span></span>
+              <span>·</span>
+              <span>Récord: <span class="record" id="hudRecord">0000</span></span>
+              <span>·</span>
+              <span>Nodos: <span id="hudTokens">0</span></span>
+            </div>
+            <div class="hud-actions">
+              <button type="button" class="hud-btn" id="btnPause" style="display:none">Pausar</button>
+              <button type="button" class="hud-btn" id="btnMute">Sonido</button>
+            </div>
           </div>
-          <div class="hud-actions">
-            <button type="button" class="hud-btn" id="btnPause" style="display:none">Pausar</button>
-            <button type="button" class="hud-btn" id="btnMute">Sonido</button>
+
+          <div class="canvas-wrap">
+            <canvas id="gameCanvas"></canvas>
+            <div class="overlay" id="overlay">
+              <h2 id="overlayTitle">Salta el Bug</h2>
+              <p class="overlay-desc" id="overlayDesc">
+                Esquivá bugs y punteros nulos mientras despierta el servidor. Tenés doble salto y nodos verdes para sumar puntos extra.
+              </p>
+              <div class="overlay-stats" id="overlayStats" style="display:none"></div>
+              <form class="top-form" id="topForm" style="display:none">
+                <div class="top-form-row">
+                  <input type="text" id="apellidoInput" class="top-input" maxlength="32" placeholder="Ingresá tu apellido para el TOP 3" />
+                  <button type="submit" id="saveTopBtn" class="btn-save">Guardar</button>
+                </div>
+                <p class="form-error" id="formError" style="display:none"></p>
+              </form>
+              <p class="overlay-success" id="overlaySuccess" style="display:none">✓ ¡Registrado en TOP Alumnos!</p>
+              <p class="overlay-note" id="overlayNote" style="display:none"></p>
+              <button type="button" class="btn-primary" id="overlayBtn">Empezar a jugar</button>
+            </div>
+          </div>
+
+          <div class="controls-bar">
+            <span><strong>Espacio / ↑</strong> o clic para saltar (doble salto) · <strong>↓</strong> agacharse · <strong>P</strong> pausar</span>
+            <div class="touch-controls">
+              <button type="button" class="touch-btn" id="touchDuck">↓ Agachar</button>
+              <button type="button" class="touch-btn jump" id="touchJump">↑ Saltar</button>
+            </div>
           </div>
         </div>
 
-        <div class="canvas-wrap">
-          <canvas id="gameCanvas"></canvas>
-          <div class="overlay" id="overlay">
-            <h2 id="overlayTitle">Salta el Bug</h2>
-            <p id="overlayDesc">Esquivá bugs y punteros nulos mientras despierta el servidor. Tenés doble salto y nodos verdes para sumar puntos extra.</p>
-            <button type="button" class="btn-primary" id="overlayBtn">Empezar a jugar</button>
+        <aside class="top-card" aria-label="Ranking TOP 3 Alumnos">
+          <div class="top-header">
+            <h2>TOP Alumnos</h2>
+            <span>Podio Top 3</span>
           </div>
-        </div>
-
-        <div class="controls-bar">
-          <span><strong>Espacio / ↑</strong> o clic para saltar (doble salto) · <strong>↓</strong> agacharse · <strong>P</strong> pausar</span>
-          <div class="touch-controls">
-            <button type="button" class="touch-btn" id="touchDuck">↓ Agachar</button>
-            <button type="button" class="touch-btn jump" id="touchJump">↑ Saltar</button>
-          </div>
-        </div>
+          <ol class="top-list" id="topList">
+            <li class="top-item is-empty"><div class="top-left"><span class="top-rank rank-1">1°</span><span class="top-name">Cargando...</span></div><span class="top-score">----</span></li>
+            <li class="top-item is-empty"><div class="top-left"><span class="top-rank rank-2">2°</span><span class="top-name">Cargando...</span></div><span class="top-score">----</span></li>
+            <li class="top-item is-empty"><div class="top-left"><span class="top-rank rank-3">3°</span><span class="top-name">Cargando...</span></div><span class="top-score">----</span></li>
+          </ol>
+          <p class="top-footer">Si tu puntaje entra en el Top 3, te pedirá tu apellido para registrarlo.</p>
+        </aside>
       </div>
     </section>
   </main>
@@ -455,9 +422,64 @@
     Algoritmos UTN · Esto puede tardar unos segundos si el servidor estaba dormido
   </footer>
 
-  <script>
-    // ========= 1. DESPERTAR Y VERIFICAR SERVIDOR =========
-    const nuevaUrl = "https://servidormultiusuariobackup2.onrender.com";
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js";
+    import {
+      getFirestore, collection, query, where, orderBy, limit, onSnapshot, addDoc, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js";
+
+    // ========= 1. FIREBASE TOP 3 ALUMNOS =========
+    const firebaseConfig = {
+      projectId: "western-state-j6t0w",
+      appId: "1:254740770045:web:1e2a13d3104effb2b3a294",
+      apiKey: "AIzaSyDyK6o_xByvjqoNb2LHNeQNDwteni6HfQs",
+      authDomain: "western-state-j6t0w.firebaseapp.com",
+      firestoreDatabaseId: "ai-studio-algoritmosutn-f850f98d-1820-4775-a197-c5ed6e217a61",
+      storageBucket: "western-state-j6t0w.firebasestorage.app",
+      messagingSenderId: "254740770045"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+
+    const topListEl = document.getElementById("topList");
+    let top3Entries = [];
+    let leaderboardLoaded = false;
+    let highlightEntryId = null;
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function renderTop3() {
+      const rankClasses = ["rank-1", "rank-2", "rank-3"];
+      topListEl.innerHTML = [0, 1, 2].map((idx) => {
+        const entry = top3Entries[idx];
+        if (!entry) {
+          return `<li class="top-item is-empty"><div class="top-left"><span class="top-rank ${rankClasses[idx]}">${idx + 1}°</span><span class="top-name">Lugar disponible</span></div><span class="top-score">----</span></li>`;
+        }
+        const hl = highlightEntryId === entry.id ? " is-highlight" : "";
+        return `<li class="top-item${hl}"><div class="top-left"><span class="top-rank ${rankClasses[idx]}">${idx + 1}°</span><span class="top-name">${escapeHtml(entry.apellido)}</span></div><span class="top-score">${String(entry.score).padStart(4, "0")}</span></li>`;
+      }).join("");
+    }
+
+    const topQuery = query(
+      collection(db, "leaderboard"),
+      where("score", ">", 0),
+      orderBy("score", "desc"),
+      limit(3)
+    );
+    onSnapshot(topQuery, (snap) => {
+      top3Entries = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      leaderboardLoaded = true;
+      renderTop3();
+    }, () => {
+      leaderboardLoaded = false;
+      topListEl.innerHTML = `<li class="top-item is-empty"><span class="top-name">No se pudo cargar el ranking.</span></li>`;
+    });
+
+    // ========= 2. DESPERTAR Y VERIFICAR SERVIDOR =========
+    const nuevaUrl = "https://servidormultiusuariobackup-xugt.onrender.com";
     const antiguaUrl = "https://algoritmos2.clasesparticularesutn.com.ar";
     const smalltalkUrl = "https://servidorsmalltalk.onrender.com";
 
@@ -472,12 +494,9 @@
     const countdownLabel = document.getElementById("countdownLabel");
     const gameKicker = document.getElementById("gameKicker");
 
-    let serverReady = false;
-    let readyUrl = null;
-    let currentProgress = 4;
-    let currentStatusMsg = "Despertando servidor...";
-    let redirectPaused = false;
-    let gameState = "TITLE"; // TITLE | PLAYING | PAUSED | GAME_OVER
+    let serverReady = false, readyUrl = null, currentProgress = 4;
+    let currentStatusMsg = "Despertando servidor...", redirectPaused = false;
+    let gameState = "TITLE";
     const startTime = Date.now();
 
     fetch(smalltalkUrl, { mode: "no-cors" }).catch(() => {});
@@ -490,9 +509,7 @@
 
     function onServerReady(url) {
       if (serverReady) return;
-      serverReady = true;
-      readyUrl = url;
-      currentProgress = 100;
+      serverReady = true; readyUrl = url;
       progressFill.style.width = "100%";
       loaderCard.classList.add("is-ready");
       mainTitle.textContent = "¡La página está lista!";
@@ -521,10 +538,8 @@
           return;
         }
         left -= 1;
-        if (left <= 0) {
-          clearInterval(cd);
-          window.location.href = readyUrl;
-        } else {
+        if (left <= 0) { clearInterval(cd); window.location.href = readyUrl; }
+        else {
           countdownLabel.textContent = String(left);
           statusText.textContent = "Servidor listo · Redirigiendo automáticamente en " + left + "s...";
         }
@@ -547,10 +562,8 @@
         }
       }
     }
-
     setTimeout(checkServer, 600);
     setInterval(checkServer, 2000);
-
     setInterval(() => {
       const sec = Math.floor((Date.now() - startTime) / 1000);
       elapsedText.textContent = "Tiempo transcurrido: " + sec + "s";
@@ -562,58 +575,51 @@
       }
     }, 250);
 
-    // ========= 2. SONIDOS WEB AUDIO =========
-    let audioCtx = null;
-    let isMuted = false;
+    // ========= 3. SONIDOS WEB AUDIO =========
+    let audioCtx = null, isMuted = false;
     function playSound(type) {
       if (isMuted) return;
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
       if (!audioCtx) audioCtx = new Ctx();
       if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
-
       const now = audioCtx.currentTime;
-      const tone = (freqStart, freqEnd, dur, wave, startOffset, vol) => {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = wave;
-        osc.frequency.setValueAtTime(freqStart, now + startOffset);
-        if (freqEnd) osc.frequency.exponentialRampToValueAtTime(freqEnd, now + startOffset + dur);
-        gain.gain.setValueAtTime(vol, now + startOffset);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + dur);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now + startOffset);
-        osc.stop(now + startOffset + dur);
+      const tone = (f1, f2, dur, wave, off, vol) => {
+        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.type = wave; osc.frequency.setValueAtTime(f1, now + off);
+        if (f2) osc.frequency.exponentialRampToValueAtTime(f2, now + off + dur);
+        gain.gain.setValueAtTime(vol, now + off);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + off + dur);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now + off); osc.stop(now + off + dur);
       };
-
       if (type === "jump") tone(280, 560, 0.11, "sine", 0, 0.08);
       if (type === "duck") tone(240, 140, 0.07, "triangle", 0, 0.05);
       if (type === "collect") { tone(587, null, 0.12, "sine", 0, 0.07); tone(880, null, 0.14, "sine", 0.05, 0.07); }
-      if (type === "milestone") { [523, 659, 784, 1046].forEach((f, i) => tone(f, null, 0.14, "triangle", i * 0.06, 0.06)); }
+      if (type === "milestone") [523, 659, 784, 1046].forEach((f, i) => tone(f, null, 0.14, "triangle", i * 0.06, 0.06));
       if (type === "gameover") tone(220, 75, 0.28, "sawtooth", 0, 0.08);
     }
 
-    // ========= 3. MINIJUEGO "SALTA EL BUG" =========
-    const canvas = document.getElementById("gameCanvas");
-    const ctx = canvas.getContext("2d");
+    // ========= 4. MINIJUEGO "SALTA EL BUG" =========
+    const canvas = document.getElementById("gameCanvas"), ctx = canvas.getContext("2d");
     const W = 920, H = 340, GROUND_Y = 278;
-    const HIGH_KEY = "algoritmos_utn_highscore";
+    const HIGH_KEY = "algoritmos_utn_highscore", APELLIDO_KEY = "algoritmos_utn_apellido";
+    const APELLIDO_REGEX = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ\s\-']+$/;
 
-    const hudScore = document.getElementById("hudScore");
-    const hudRecord = document.getElementById("hudRecord");
-    const hudTokens = document.getElementById("hudTokens");
-    const btnPause = document.getElementById("btnPause");
-    const btnMute = document.getElementById("btnMute");
-    const overlay = document.getElementById("overlay");
-    const overlayTitle = document.getElementById("overlayTitle");
-    const overlayDesc = document.getElementById("overlayDesc");
-    const overlayBtn = document.getElementById("overlayBtn");
+    const hudScore = document.getElementById("hudScore"), hudRecord = document.getElementById("hudRecord");
+    const hudTokens = document.getElementById("hudTokens"), btnPause = document.getElementById("btnPause");
+    const btnMute = document.getElementById("btnMute"), overlay = document.getElementById("overlay");
+    const overlayTitle = document.getElementById("overlayTitle"), overlayDesc = document.getElementById("overlayDesc");
+    const overlayStats = document.getElementById("overlayStats"), overlayNote = document.getElementById("overlayNote");
+    const overlaySuccess = document.getElementById("overlaySuccess"), overlayBtn = document.getElementById("overlayBtn");
+    const topForm = document.getElementById("topForm"), apellidoInput = document.getElementById("apellidoInput");
+    const saveTopBtn = document.getElementById("saveTopBtn"), formError = document.getElementById("formError");
 
     let highScore = Number(localStorage.getItem(HIGH_KEY) || 0) || 0;
     hudRecord.textContent = String(highScore).padStart(4, "0");
+    apellidoInput.value = localStorage.getItem(APELLIDO_KEY) || "";
 
-    let sim;
+    let sim, lastFinalScore = 0, lastTokens = 0, savingScore = false;
     function resetSim() {
       sim = {
         p: { x: 84, y: GROUND_Y - 44, vy: 0, w: 38, h: 44, grounded: true, ducking: false, jumps: 0, cycle: 0, sx: 1, sy: 1 },
@@ -622,21 +628,14 @@
         spawnTimer: 0.75, tokenTimer: 1.2, groundOff: 0, gridOff: 0,
         combo: 0, lastMilestone: 0, downHeld: false
       };
-      hudScore.textContent = "0000";
-      hudTokens.textContent = "0";
+      hudScore.textContent = "0000"; hudTokens.textContent = "0";
     }
     resetSim();
 
     function roundRect(x, y, w, h, r) {
-      ctx.beginPath();
-      ctx.moveTo(x + r, y);
-      ctx.arcTo(x + w, y, x + w, y + h, r);
-      ctx.arcTo(x + w, y + h, x, y + h, r);
-      ctx.arcTo(x, y + h, x, y, r);
-      ctx.arcTo(x, y, x + w, y, r);
-      ctx.closePath();
+      ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
     }
-
     function addParticles(x, y, color, n) {
       for (let i = 0; i < n; i++) {
         const a = Math.random() * Math.PI * 2, sp = 40 + Math.random() * 160;
@@ -644,26 +643,29 @@
       }
     }
 
-    function startGame(playStartSound = true) {
+    function startGame() {
       resetSim();
       gameState = "PLAYING";
       overlay.classList.add("hidden");
-      btnPause.style.display = "inline-block";
-      btnPause.textContent = "Pausar";
-      if (playStartSound) playSound("jump");
+      overlayStats.style.display = "none";
+      topForm.style.display = "none";
+      overlaySuccess.style.display = "none";
+      overlayNote.style.display = "none";
+      formError.style.display = "none";
+      btnPause.style.display = "inline-block"; btnPause.textContent = "Pausar";
+      playSound("jump");
     }
 
     function togglePause() {
       if (gameState === "PLAYING") {
-        gameState = "PAUSED";
-        btnPause.textContent = "Reanudar";
+        gameState = "PAUSED"; btnPause.textContent = "Reanudar";
         overlayTitle.textContent = "Juego en pausa";
         overlayDesc.textContent = "Presioná Espacio o el botón para continuar.";
+        overlayDesc.style.display = "block";
         overlayBtn.textContent = "Reanudar";
         overlay.classList.remove("hidden");
       } else if (gameState === "PAUSED") {
-        gameState = "PLAYING";
-        btnPause.textContent = "Pausar";
+        gameState = "PLAYING"; btnPause.textContent = "Pausar";
         overlay.classList.add("hidden");
       }
     }
@@ -673,14 +675,9 @@
       if (gameState === "PAUSED") { togglePause(); return; }
       const p = sim.p;
       if (p.grounded || p.jumps < 2) {
-        p.vy = p.grounded ? -595 : -530;
-        p.grounded = false;
-        p.jumps += 1;
-        p.ducking = false;
-        p.h = 44;
-        p.sx = 0.84; p.sy = 1.18;
-        playSound("jump");
-        addParticles(p.x + p.w / 2, p.y + p.h, "#38bdf8", 7);
+        p.vy = p.grounded ? -595 : -530; p.grounded = false; p.jumps += 1;
+        p.ducking = false; p.h = 44; p.sx = 0.84; p.sy = 1.18;
+        playSound("jump"); addParticles(p.x + p.w / 2, p.y + p.h, "#38bdf8", 7);
       }
     }
 
@@ -690,25 +687,45 @@
       const p = sim.p;
       if (active) {
         if (!p.grounded && p.vy < 450) p.vy = 520;
-        if (!p.ducking) {
-          p.ducking = true;
-          p.h = 24;
-          if (p.grounded) p.y += 20;
-          playSound("duck");
-        }
+        if (!p.ducking) { p.ducking = true; p.h = 24; if (p.grounded) p.y += 20; playSound("duck"); }
       } else if (p.ducking) {
-        p.ducking = false;
-        p.h = 44;
-        if (p.grounded) p.y -= 20;
+        p.ducking = false; p.h = 44; if (p.grounded) p.y -= 20;
       }
     }
 
+    topForm.addEventListener("pointerdown", (e) => e.stopPropagation());
+    topForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (savingScore) return;
+      const clean = apellidoInput.value.trim().replace(/\s+/g, " ").slice(0, 32);
+      if (clean.length < 2) { formError.textContent = "Ingresá al menos 2 letras para tu apellido."; formError.style.display = "block"; return; }
+      if (!APELLIDO_REGEX.test(clean)) { formError.textContent = "Usá solo letras, espacios o guiones."; formError.style.display = "block"; return; }
+
+      savingScore = true; saveTopBtn.disabled = true; saveTopBtn.textContent = "Guardando...";
+      formError.style.display = "none";
+      try {
+        localStorage.setItem(APELLIDO_KEY, clean);
+        const ref = await addDoc(collection(db, "leaderboard"), {
+          apellido: clean,
+          score: Math.min(100000, Math.max(1, Math.floor(lastFinalScore))),
+          tokens: Math.min(5000, Math.max(0, Math.floor(lastTokens))),
+          createdAt: serverTimestamp()
+        });
+        highlightEntryId = ref.id;
+        renderTop3();
+        topForm.style.display = "none";
+        overlaySuccess.style.display = "block";
+      } catch {
+        formError.textContent = "No se pudo guardar el puntaje. Intentá nuevamente.";
+        formError.style.display = "block";
+      } finally {
+        savingScore = false; saveTopBtn.disabled = false; saveTopBtn.textContent = "Guardar";
+      }
+    });
+
     overlayBtn.addEventListener("click", () => gameState === "PAUSED" ? togglePause() : startGame());
     btnPause.addEventListener("click", togglePause);
-    btnMute.addEventListener("click", () => {
-      isMuted = !isMuted;
-      btnMute.textContent = isMuted ? "Silenciado" : "Sonido";
-    });
+    btnMute.addEventListener("click", () => { isMuted = !isMuted; btnMute.textContent = isMuted ? "Silenciado" : "Sonido"; });
     canvas.addEventListener("pointerdown", (e) => { e.preventDefault(); triggerJump(); });
     document.getElementById("touchJump").addEventListener("pointerdown", (e) => { e.preventDefault(); triggerJump(); });
     const touchDuck = document.getElementById("touchDuck");
@@ -716,12 +733,12 @@
     ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => touchDuck.addEventListener(ev, () => setDuck(false)));
 
     window.addEventListener("keydown", (e) => {
+      const tag = e.target && e.target.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
       if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
-        e.preventDefault();
-        if (!e.repeat) triggerJump();
+        e.preventDefault(); if (!e.repeat) triggerJump();
       } else if (e.code === "ArrowDown" || e.code === "KeyS") {
-        e.preventDefault();
-        setDuck(true);
+        e.preventDefault(); setDuck(true);
       } else if (e.code === "KeyP" || e.code === "Escape") {
         if (gameState === "PLAYING" || gameState === "PAUSED") togglePause();
       }
@@ -729,8 +746,6 @@
     window.addEventListener("keyup", (e) => {
       if (e.code === "ArrowDown" || e.code === "KeyS") setDuck(false);
     });
-
-    startGame(false);
 
     let lastT = performance.now();
     function loop(now) {
@@ -744,31 +759,23 @@
         sim.groundOff = (sim.groundOff + sim.speed * dt) % 48;
         sim.gridOff = (sim.gridOff + sim.speed * 0.25 * dt) % 60;
 
-        if (p.grounded) {
-          p.cycle += dt * (sim.speed / 28);
-        } else {
-          p.vy += (sim.downHeld ? 2450 : 1650) * dt;
-          p.y += p.vy * dt;
-          if (p.y >= GROUND_Y - p.h) {
-            p.y = GROUND_Y - p.h; p.vy = 0; p.grounded = true; p.jumps = 0;
-            p.sx = 1.15; p.sy = 0.86;
-          }
+        if (p.grounded) p.cycle += dt * (sim.speed / 28);
+        else {
+          p.vy += (sim.downHeld ? 2450 : 1650) * dt; p.y += p.vy * dt;
+          if (p.y >= GROUND_Y - p.h) { p.y = GROUND_Y - p.h; p.vy = 0; p.grounded = true; p.jumps = 0; p.sx = 1.15; p.sy = 0.86; }
         }
-        p.sx += (1 - p.sx) * Math.min(1, dt * 16);
-        p.sy += (1 - p.sy) * Math.min(1, dt * 16);
+        p.sx += (1 - p.sx) * Math.min(1, dt * 16); p.sy += (1 - p.sy) * Math.min(1, dt * 16);
 
         sim.spawnTimer -= dt;
         if (sim.spawnTimer <= 0) {
-          const sc = Math.floor(sim.distance / 12) + sim.bonus;
-          const r = Math.random();
+          const sc = Math.floor(sim.distance / 12) + sim.bonus, r = Math.random();
           let kind = "BUG";
           if (sc > 120 && r > 0.66) kind = "DRONE";
           else if (sc > 60 && r > 0.38) kind = "STACK";
-          if (kind === "BUG") sim.obstacles.push({ kind, x: W + 40, y: GROUND_Y - 34, w: 38, h: 34, phase: 0 });
-          else if (kind === "STACK") sim.obstacles.push({ kind, x: W + 40, y: GROUND_Y - 56, w: 32, h: 56, phase: 0 });
-          else sim.obstacles.push({ kind, x: W + 40, y: Math.random() > 0.35 ? GROUND_Y - 60 : GROUND_Y - 96, w: 48, h: 26, phase: 0 });
-          const minGap = Math.max(0.68, 1.22 - (sim.speed - 355) / 850);
-          sim.spawnTimer = minGap + Math.random() * 0.72;
+          if (kind === "BUG") sim.obstacles.push({ kind, x: W + 40, y: GROUND_Y - 34, w: 38, h: 34 });
+          else if (kind === "STACK") sim.obstacles.push({ kind, x: W + 40, y: GROUND_Y - 56, w: 32, h: 56 });
+          else sim.obstacles.push({ kind, x: W + 40, y: Math.random() > 0.35 ? GROUND_Y - 60 : GROUND_Y - 96, w: 48, h: 26 });
+          sim.spawnTimer = Math.max(0.68, 1.22 - (sim.speed - 355) / 850) + Math.random() * 0.72;
         }
 
         sim.tokenTimer -= dt;
@@ -780,21 +787,37 @@
         for (let i = sim.obstacles.length - 1; i >= 0; i--) {
           const o = sim.obstacles[i];
           o.x -= (o.kind === "DRONE" ? sim.speed * 1.07 : sim.speed) * dt;
-          o.phase += dt * 10;
           if (p.x + 6 < o.x + o.w - 5 && p.x + p.w - 6 > o.x + 5 && p.y + 5 < o.y + o.h - 4 && p.y + p.h - 3 > o.y + 4) {
-            playSound("gameover");
-            addParticles(p.x + p.w / 2, p.y + p.h / 2, "#f43f5e", 16);
-            const finalScore = Math.floor(sim.distance / 12) + sim.bonus;
-            const nuevoRecord = finalScore > highScore;
+            playSound("gameover"); addParticles(p.x + p.w / 2, p.y + p.h / 2, "#f43f5e", 16);
+            lastFinalScore = Math.floor(sim.distance / 12) + sim.bonus;
+            lastTokens = sim.tokenCount;
+            const nuevoRecord = lastFinalScore > highScore;
             if (nuevoRecord) {
-              highScore = finalScore;
+              highScore = lastFinalScore;
               localStorage.setItem(HIGH_KEY, String(highScore));
               hudRecord.textContent = String(highScore).padStart(4, "0");
             }
+
+            const thirdScore = top3Entries.length >= 3 ? top3Entries[2].score : 0;
+            const qualifies = leaderboardLoaded && lastFinalScore > 0 && (top3Entries.length < 3 || lastFinalScore > thirdScore);
+
             gameState = "GAME_OVER";
             btnPause.style.display = "none";
-            overlayTitle.textContent = nuevoRecord ? "¡Nuevo récord!" : "Fin del intento";
-            overlayDesc.textContent = "Puntaje: " + finalScore + " · Récord: " + highScore + " · Nodos: " + sim.tokenCount;
+            overlayDesc.style.display = "none";
+            overlayStats.textContent = "Puntaje: " + lastFinalScore + " · Récord: " + highScore + " · Nodos: " + lastTokens;
+            overlayStats.style.display = "block";
+            overlayTitle.textContent = qualifies ? "¡Entraste al TOP 3!" : (nuevoRecord ? "¡Nuevo récord personal!" : "Fin del intento");
+
+            if (qualifies) {
+              topForm.style.display = "flex";
+              overlayNote.style.display = "none";
+            } else {
+              topForm.style.display = "none";
+              if (leaderboardLoaded && top3Entries.length >= 3) {
+                overlayNote.textContent = "Necesitás superar " + thirdScore + " pts para entrar al TOP 3.";
+                overlayNote.style.display = "block";
+              }
+            }
             overlayBtn.textContent = "Jugar de nuevo";
             overlay.classList.remove("hidden");
             break;
@@ -803,88 +826,56 @@
         }
 
         for (let i = sim.tokens.length - 1; i >= 0; i--) {
-          const t = sim.tokens[i];
-          t.x -= sim.speed * dt;
-          t.phase += dt * 4;
+          const t = sim.tokens[i]; t.x -= sim.speed * dt; t.phase += dt * 4;
           const ty = t.y + Math.sin(t.phase) * 4;
           if (Math.hypot(p.x + p.w / 2 - t.x, p.y + p.h / 2 - ty) < t.r + 22) {
-            sim.combo = Math.min(4, sim.combo + 1);
-            const pts = 25 * sim.combo;
-            sim.bonus += pts;
-            sim.tokenCount += 1;
-            hudTokens.textContent = String(sim.tokenCount);
-            playSound("collect");
-            addParticles(t.x, ty, "#22c55e", 10);
+            sim.combo = Math.min(4, sim.combo + 1); const pts = 25 * sim.combo;
+            sim.bonus += pts; sim.tokenCount += 1; hudTokens.textContent = String(sim.tokenCount);
+            playSound("collect"); addParticles(t.x, ty, "#22c55e", 10);
             sim.texts.push({ x: t.x, y: ty - 10, text: "+" + pts, color: "#4ade80", life: 0.7 });
             sim.tokens.splice(i, 1);
-          } else if (t.x < -30) {
-            sim.combo = 0;
-            sim.tokens.splice(i, 1);
-          }
+          } else if (t.x < -30) { sim.combo = 0; sim.tokens.splice(i, 1); }
         }
 
         for (let i = sim.particles.length - 1; i >= 0; i--) {
-          const pt = sim.particles[i];
-          pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 320 * dt; pt.life -= dt;
+          const pt = sim.particles[i]; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 320 * dt; pt.life -= dt;
           if (pt.life <= 0) sim.particles.splice(i, 1);
         }
         for (let i = sim.texts.length - 1; i >= 0; i--) {
-          const ft = sim.texts[i];
-          ft.y -= 36 * dt; ft.life -= dt;
+          const ft = sim.texts[i]; ft.y -= 36 * dt; ft.life -= dt;
           if (ft.life <= 0) sim.texts.splice(i, 1);
         }
 
         const total = Math.floor(sim.distance / 12) + sim.bonus;
         hudScore.textContent = String(total).padStart(4, "0");
         const milestone = Math.floor(total / 500) * 500;
-        if (milestone >= 500 && milestone > sim.lastMilestone) {
-          sim.lastMilestone = milestone;
-          playSound("milestone");
-        }
+        if (milestone >= 500 && milestone > sim.lastMilestone) { sim.lastMilestone = milestone; playSound("milestone"); }
       }
 
-      // Dibujo
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      if (canvas.width !== W * dpr || canvas.height !== H * dpr) {
-        canvas.width = W * dpr; canvas.height = H * dpr;
-      }
-      ctx.save();
-      ctx.scale(dpr, dpr);
-
-      ctx.fillStyle = "#0b1222";
-      ctx.fillRect(0, 0, W, H);
-
-      ctx.strokeStyle = "rgba(56, 189, 248, 0.06)";
-      ctx.lineWidth = 1;
+      if (canvas.width !== W * dpr || canvas.height !== H * dpr) { canvas.width = W * dpr; canvas.height = H * dpr; }
+      ctx.save(); ctx.scale(dpr, dpr);
+      ctx.fillStyle = "#0b1222"; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.06)"; ctx.lineWidth = 1;
       for (let gx = -sim.gridOff; gx < W; gx += 60) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, GROUND_Y); ctx.stroke(); }
       for (let gy = 50; gy < GROUND_Y; gy += 56) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
-
-      ctx.fillStyle = "#0f172a";
-      ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
-      ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
-      ctx.lineWidth = 2;
+      ctx.fillStyle = "#0f172a"; ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.45)"; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(0, GROUND_Y); ctx.lineTo(W, GROUND_Y); ctx.stroke();
-
       ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
       for (let tx = -sim.groundOff; tx < W; tx += 48) { ctx.beginPath(); ctx.moveTo(tx, GROUND_Y + 14); ctx.lineTo(tx + 18, GROUND_Y + 14); ctx.stroke(); }
 
-      // Nodos
       sim.tokens.forEach((t) => {
         const ty = t.y + Math.sin(t.phase) * 4;
         ctx.save(); ctx.translate(t.x, ty); ctx.rotate(Math.PI / 4);
-        ctx.fillStyle = "#22c55e"; roundRect(-8, -8, 16, 16, 3); ctx.fill();
-        ctx.restore();
+        ctx.fillStyle = "#22c55e"; roundRect(-8, -8, 16, 16, 3); ctx.fill(); ctx.restore();
       });
-
-      // Obstáculos
       sim.obstacles.forEach((o) => {
         if (o.kind === "BUG") {
           ctx.fillStyle = "#e11d48"; roundRect(o.x + 4, o.y + 4, o.w - 8, o.h - 6, 10); ctx.fill();
           ctx.fillStyle = "#fecdd3"; ctx.fillRect(o.x + 11, o.y + 12, 4, 4); ctx.fillRect(o.x + 23, o.y + 12, 4, 4);
         } else if (o.kind === "STACK") {
-          ["#f43f5e", "#fb7185", "#f59e0b"].forEach((c, idx) => {
-            ctx.fillStyle = c; roundRect(o.x, o.y + idx * 19, o.w, 16, 4); ctx.fill();
-          });
+          ["#f43f5e", "#fb7185", "#f59e0b"].forEach((c, idx) => { ctx.fillStyle = c; roundRect(o.x, o.y + idx * 19, o.w, 16, 4); ctx.fill(); });
         } else {
           ctx.fillStyle = "#f59e0b"; roundRect(o.x, o.y, o.w, o.h, 8); ctx.fill();
           ctx.fillStyle = "#0f172a"; roundRect(o.x + 6, o.y + 6, o.w - 12, 12, 4); ctx.fill();
@@ -892,31 +883,17 @@
         }
       });
 
-      // Jugador
       const p = sim.p;
-      ctx.save();
-      ctx.translate(p.x + p.w / 2, p.y + p.h);
-      ctx.scale(p.sx, p.sy);
-      ctx.fillStyle = "#38bdf8";
-      roundRect(-p.w / 2, -p.h, p.w, p.h - 5, 9); ctx.fill();
-      ctx.fillStyle = "#0f172a";
-      roundRect(-p.w / 2 + 6, -p.h + (p.ducking ? 4 : 8), p.w - 10, p.ducking ? 10 : 13, 4); ctx.fill();
+      ctx.save(); ctx.translate(p.x + p.w / 2, p.y + p.h); ctx.scale(p.sx, p.sy);
+      ctx.fillStyle = "#38bdf8"; roundRect(-p.w / 2, -p.h, p.w, p.h - 5, 9); ctx.fill();
+      ctx.fillStyle = "#0f172a"; roundRect(-p.w / 2 + 6, -p.h + (p.ducking ? 4 : 8), p.w - 10, p.ducking ? 10 : 13, 4); ctx.fill();
       ctx.fillStyle = gameState === "GAME_OVER" ? "#fb7185" : "#38bdf8";
-      ctx.fillRect(-4, -p.h + (p.ducking ? 7 : 12), 4, 4);
-      ctx.fillRect(6, -p.h + (p.ducking ? 7 : 12), 4, 4);
+      ctx.fillRect(-4, -p.h + (p.ducking ? 7 : 12), 4, 4); ctx.fillRect(6, -p.h + (p.ducking ? 7 : 12), 4, 4);
       ctx.restore();
 
-      sim.particles.forEach((pt) => {
-        ctx.globalAlpha = Math.max(0, pt.life / pt.max);
-        ctx.fillStyle = pt.color;
-        ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
-      });
+      sim.particles.forEach((pt) => { ctx.globalAlpha = Math.max(0, pt.life / pt.max); ctx.fillStyle = pt.color; ctx.fillRect(pt.x, pt.y, pt.size, pt.size); });
       ctx.globalAlpha = 1;
-      sim.texts.forEach((ft) => {
-        ctx.fillStyle = ft.color;
-        ctx.font = "700 14px monospace";
-        ctx.fillText(ft.text, ft.x, ft.y);
-      });
+      sim.texts.forEach((ft) => { ctx.fillStyle = ft.color; ctx.font = "700 14px monospace"; ctx.fillText(ft.text, ft.x, ft.y); });
 
       ctx.restore();
       requestAnimationFrame(loop);
