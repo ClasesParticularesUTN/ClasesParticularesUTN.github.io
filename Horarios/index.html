@@ -2959,15 +2959,10 @@ ${textoFechas}`
 
                     document.getElementById('loader-overlay').style.display = 'none';
                     if (recordatorio === 'Whatsapp') {
-                        const envioReserva = enviarRecordatorioReserva(Alumno.nombre, Alumno.telefono, textoFechas, materia, { precioFinal: precioFinalRecordatorio, modalidad: modalidadRecordatorio, etiquetaPrecio: etiquetaPrecioRecordatorio, ubicacion: ubicacionReserva });
-                        if (String(Alumno?.condicionPago) === 'PackConDeuda') {
-                            const mensajeRecargo = `Monto de la clase = ${formatearMontoDeuda(precioNetoReserva)},\nRecuerde que se cobran recargos por demoras en pagos. 5% inicial a las 24 horas + 1% diario.`;
-                            void envioReserva.then(envioExitoso => {
-                                if (envioExitoso) {
-                                    return enviarMensajeWhatsApp(Alumno.telefono, mensajeRecargo, 'el aviso de recargos por demora');
-                                }
-                            });
-                        }
+                        const debe = String(Alumno?.condicionPago) === 'PackConDeuda'
+                            ? formatearMontoDeuda(precioNetoReserva)
+                            : null;
+                        void enviarRecordatorioReserva(Alumno.nombre, Alumno.telefono, textoFechas, materia, { precioFinal: precioFinalRecordatorio, modalidad: modalidadRecordatorio, etiquetaPrecio: etiquetaPrecioRecordatorio, ubicacion: ubicacionReserva, debe });
                     }
 
                     await Swal.fire({ icon: 'success', title: 'Reserva completada', html: '<span style="color: #ff5f5f; font-weight: 600;">Por favor, revise su correo electrónico</span>', confirmButtonColor: '#f3a661' });
@@ -3111,10 +3106,10 @@ ${textoFechas}`
         })();
 
         function enviarRecordatorioReserva(nombre, telefono, fechaTexto, materia, opciones = {}) {
-    const { precioFinal = null, modalidad = null, etiquetaPrecio = 'Precio final', ubicacion = '' } = opciones;
+    const { precioFinal = null, modalidad = null, etiquetaPrecio = 'Precio final', ubicacion = '', debe = null } = opciones;
 
     const bloqueModalidad = modalidad ? `👥 *Modalidad:* ${modalidad}` : null;
-    const bloquePrecioFinal = precioFinal ? `💰 *${etiquetaPrecio}:* ${precioFinal}` : null;
+    const bloquePrecioFinal = !debe && precioFinal ? `💰 *${etiquetaPrecio}:* ${precioFinal}` : null;
     const bloqueUbicacion = ubicacion ? `📍 *Ubicación:* ${ubicacion}` : null;
 
     const partes = [
@@ -3131,7 +3126,8 @@ ${fechaTexto}`
     ];
 
     if (bloqueModalidad) partes.push(bloqueModalidad);
-    if (bloquePrecioFinal) partes.push(bloquePrecioFinal);
+    if (debe) partes.push(`Debe: ${debe}`);
+    else if (bloquePrecioFinal) partes.push(bloquePrecioFinal);
     if (bloqueUbicacion) partes.push(bloqueUbicacion);
     partes.push('¡Nos vemos en clase! 💻🚀');
 
