@@ -14,6 +14,7 @@
 
     <script src="/precios.js" charset="UTF-8"></script>
     <script src="PagosPersonalizados.js" charset="UTF-8"></script>
+    <script src="descuentos.js" charset="UTF-8"></script>
     <style>
         :root {
             --primary: #f3a661; --primary-dark: #d48b45; --primary-glow: rgba(243, 166, 97, 0.35);
@@ -726,7 +727,7 @@ function itemsYTotalParaMercadoPago(lineas, descuentoInfo) {
     }
 
     let title = lineas.map(L => L.title).join(" + ");
-    if (descuentoInfo) title += ` (Cup\u00f3n ${descuentoInfo.codigo})`;
+    if (descuentoInfo) title += ` (${descuentoInfo.etiqueta || "Descuento aplicado"})`;
     return {
         items: [{ title, price: total_amount }],
         total_amount
@@ -814,6 +815,41 @@ function calcularDescuentoCupon(subtotal, descuentoStr) {
     return redondearPrecio(Math.min(parsed.valor, subtotal));
 }
 
+function getDescuentoUsuarioPorCorreo(correo) {
+    const lista = Array.isArray(window.DESCUENTOS) ? window.DESCUENTOS : [];
+    const correoKey = normalizarCorreo(correo);
+    if (!correoKey) return null;
+    return lista.find(descuento => normalizarCorreo(descuento?.correo) === correoKey) || null;
+}
+
+function calcularDescuentoUsuario(subtotal) {
+    const configuracion = getDescuentoUsuarioPorCorreo(Alumno?.correoElectronico);
+    if (!configuracion || subtotal <= 0) return 0;
+
+    const porcentaje = Number(configuracion.porcentaje);
+    const monto = Number(configuracion.monto);
+    const descuentoPorcentaje = Number.isFinite(porcentaje) && porcentaje > 0
+        ? redondearPrecio(subtotal * (Math.min(porcentaje, 100) / 100))
+        : 0;
+    const descuentoFijo = Number.isFinite(monto) && monto > 0 ? monto : 0;
+    return redondearPrecio(Math.min(subtotal, descuentoPorcentaje + descuentoFijo));
+}
+
+function obtenerDescuentoAplicable(subtotal) {
+    const descuentoUsuario = calcularDescuentoUsuario(subtotal);
+    const subtotalRestante = Math.max(subtotal - descuentoUsuario, 0);
+    const descuentoCupon = cuponAplicado
+        ? calcularDescuentoCupon(subtotalRestante, cuponAplicado.descuento)
+        : 0;
+    const monto = redondearPrecio(Math.min(subtotal, descuentoUsuario + descuentoCupon));
+    if (monto <= 0) return null;
+
+    const etiquetas = [];
+    if (descuentoUsuario > 0) etiquetas.push("Descuento asignado");
+    if (descuentoCupon > 0) etiquetas.push(`Cup\u00f3n ${cuponAplicado.codigo}`);
+    return { monto, etiqueta: etiquetas.join(" + ") };
+}
+
 function textoDescuentoCupon(descuentoStr) {
     const parsed = parseDescuentoCupon(descuentoStr);
     if (!parsed) return "";
@@ -874,14 +910,15 @@ function quitarCupon() {
     actualizarTotal();
 }
 
-/** Aplica el descuento del cupón (si hay uno) sobre un subtotal y actualiza el desglose en el footer. */
+/** Aplica los descuentos configurados y de cupón sobre el subtotal y actualiza el footer. */
 function aplicarDescuentoYRenderizarTotal(subtotal, mostrarFooter) {
-    const descuento = cuponAplicado ? calcularDescuentoCupon(subtotal, cuponAplicado.descuento) : 0;
+    const descuentoInfo = obtenerDescuentoAplicable(subtotal);
+    const descuento = descuentoInfo ? descuentoInfo.monto : 0;
     const totalFinal = redondearPrecio(Math.max(subtotal - descuento, 0));
 
     const subtotalRow = document.getElementById("subtotalRow");
     const descuentoRow = document.getElementById("descuentoRow");
-    if (cuponAplicado && descuento > 0) {
+    if (descuento > 0) {
         if (subtotalRow) subtotalRow.classList.remove("hidden");
         if (descuentoRow) descuentoRow.classList.remove("hidden");
         const subtotalEl = document.getElementById("subtotal");
@@ -1134,7 +1171,9 @@ async function generarQRPersonalizado({ precio, titulo, referencia }) {
     // Siempre usar una orden nueva
     generarNuevaOrdenId();
 
-    const { items, total_amount } = itemsYTotalParaMercadoPago([{ title: titulo, precio: Number(precio) }]);
+    const subtotal = redondearPrecio(precio);
+    const descuentoInfo = obtenerDescuentoAplicable(subtotal);
+    const { items, total_amount } = itemsYTotalParaMercadoPago([{ title: titulo, precio: subtotal }], descuentoInfo);
     registrarPagoPendienteWhatsapp([{ title: titulo, precio: Number(precio) }], total_amount);
     const payload = {
         items,
@@ -1708,7 +1747,8 @@ async function ejecutarPago({ lineas, referencias, tipoPago, desglose = null }) 
     generarNuevaOrdenId();
 
     const subtotal = redondearPrecio(lineas.reduce((acc, L) => acc + redondearPrecio(L.precio), 0));
-    const { items, total_amount } = itemsYTotalParaMercadoPago(lineas, null);
+    const descuentoInfo = obtenerDescuentoAplicable(subtotal);
+    const { items, total_amount } = itemsYTotalParaMercadoPago(lineas, descuentoInfo);
     registrarPagoPendienteWhatsapp(lineas, total_amount);
     const payload = {
         items,
@@ -1825,7 +1865,8 @@ function actualizarResumenPackClases() {
         pagoPackPendiente.lineas.reduce((total, linea) => total + linea.precio, 0) +
         clasesSeleccionadas.reduce((total, clase) => total + montoClaseConPack(clase), 0)
     );
-    const total = redondearPrecio(subtotal);
+    const descuentoInfo = obtenerDescuentoAplicable(subtotal);
+    const total = redondearPrecio(Math.max(subtotal - (descuentoInfo?.monto || 0), 0));
     const totalEl = document.getElementById('packClasesTotal');
     if (totalEl) totalEl.textContent = total.toFixed(2).replace('.', ',');
 }
