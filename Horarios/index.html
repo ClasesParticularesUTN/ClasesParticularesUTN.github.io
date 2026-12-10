@@ -3126,9 +3126,9 @@ ${fechaTexto}`
     ];
 
     if (bloqueModalidad) partes.push(bloqueModalidad);
+    if (bloqueUbicacion) partes.push(bloqueUbicacion);
     if (debe) partes.push(`Debe: ${debe}`);
     else if (bloquePrecioFinal) partes.push(bloquePrecioFinal);
-    if (bloqueUbicacion) partes.push(bloqueUbicacion);
     partes.push('¡Nos vemos en clase! 💻🚀');
 
     const mensajeEstructurado = partes.join('\n\n');
