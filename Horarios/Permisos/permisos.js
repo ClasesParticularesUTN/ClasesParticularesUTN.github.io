@@ -67,7 +67,7 @@ const PERMISOS_GLOBAL = {
     reservarConDeudaDeDinero: {
         activo: true,
         descripcion: 'Permite reservar aunque el alumno deba dinero. Se restringe explícitamente en permisosPorCondicionPago.js.'
-    },
+    },      
 
     // Reservar aunque tenga 2 o más clases pendientes de pago (condición "Normal").
     reservarConClasesPendientes: {

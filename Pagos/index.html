@@ -202,24 +202,6 @@
         .qr-container .btn-cerrar { background: rgba(128,128,128,0.15); color: var(--text-main); border: 1px solid var(--glass-border); width: 100%; border-radius: 14px; padding: 14px; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: 0.2s; }
         .qr-container .btn-cerrar:hover { background: rgba(231, 76, 60, 0.2); color: #e74c3c; border-color: rgba(231, 76, 60, 0.4); }
 
-        /* Layout lateral QR + sugerencia (solo packs) */
-        .qr-pack-layout { display: block; }
-        .qr-container.has-pack-note { max-width: 620px; }
-        @media (min-width: 720px) {
-            .qr-container.has-pack-note .qr-pack-layout {
-                display: grid;
-                grid-template-columns: auto 1fr;
-                gap: 14px;
-                align-items: start;
-                justify-content: center;
-                margin-bottom: 16px;
-            }
-            .qr-container.has-pack-note .qr-frame { margin: 0; }
-        }
-        @media (max-width: 719px) {
-            .qr-container.has-pack-note .qr-frame { margin: 0 auto 14px; }
-        }
-
         /* Éxito modal */
         .exito-container { background: var(--card-bg); padding: 32px 28px; border-radius: 24px; text-align: center; max-width: 340px; width: 100%; border: 1px solid var(--glass-border); box-shadow: 0 24px 56px rgba(0,0,0,0.45); }
         .exito-container .modal-inner { padding: 0; }
@@ -313,43 +295,7 @@
         .horas-aceptar-row { margin-top: 16px; }
         .horas-aceptar-row .btn-pago { width: 100%; }
 
-        /* Nota discreta dentro del modal QR (solo packs) */
-        .qr-pack-note {
-            width: 100%;
-            margin-top: 0;
-            padding: 12px 12px;
-            border-radius: 16px;
-            border: 1px solid rgba(243, 166, 97, 0.28);
-            background: rgba(243, 166, 97, 0.10);
-            text-align: left;
-        }
-        .qr-pack-note.hidden { display: none; }
-        .qr-pack-note .note-title {
-            font-size: 0.85rem;
-            font-weight: 900;
-            color: var(--primary);
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 6px;
-            display: flex;
-            justify-content: center;
-        }
-        .qr-pack-note .note-text {
-            color: #ff4d4d;
-            font-size: 0.8rem;
-            font-weight: 800;
-            line-height: 1.5;
-            text-shadow: 0 0 10px rgba(255, 77, 77, 0.18);
-        }
-        .qr-pack-note .note-pill {
-            margin-top: 8px;
-            font-size: 0.72rem;
-            padding: 7px 10px;
-            font-weight: 700;
-        }
-
-        /* Título grande del pago personalizado (reemplaza a la nota de packs) */
+        /* Título grande del pago personalizado */
         .qr-personalizado-titulo {
             width: 100%;
             text-align: center;
@@ -580,18 +526,8 @@
                 <span>Escane&#225; para pagar</span>
             </div>
             <div id="qrPersonalizadoTitulo" class="qr-personalizado-titulo hidden"></div>
-            <div class="qr-pack-layout">
-                <div class="qr-frame">
-                    <div id="qrImgContainer"></div>
-                </div>
-                <div id="qrPackNote" class="qr-pack-note hidden" aria-live="polite">
-                    <div class="note-title"><i class="fas fa-wallet" aria-hidden="true"></i> Advertencia</div>
-                    <div class="note-text" style="text-align: center;">
-                        No pagués usando <strong>Mercado Pago</strong>; usá <strong>otra billetera</strong> para la transacción.
-                    </div>
-             
-                    <span class="note-pill"><i class="fas fa-lightbulb" aria-hidden="true"></i> Tip: Sirve cualquiera: Ualá, Lemon, Modo, BNA, NaranjaX, etc</span>
-                </div>
+            <div class="qr-frame">
+                <div id="qrImgContainer"></div>
             </div>
             <p class="qr-hint">Abr&#237; la app de tu banco o billetera y escane&#225; el c&#243;digo</p>
             <button class="btn-cerrar" onclick="cerrarQR()"><i class="fas fa-times"></i> Cerrar</button>
@@ -1197,11 +1133,6 @@ async function generarQRPersonalizado({ precio, titulo, referencia }) {
             document.getElementById("qrImgContainer").innerHTML =
                 `<img src="https://api.qrserver.com/v1/create-qr-code/?data=${encodeURIComponent(data.qr_data)}&size=220x220&margin=10" alt="QR de pago">`;
 
-            // En personalizado no va la nota de packs, va el título grande en su lugar.
-            const note = document.getElementById("qrPackNote");
-            if (note) note.classList.add("hidden");
-            const qrContainer = document.querySelector("#modalQR .qr-container");
-            if (qrContainer) qrContainer.classList.remove("has-pack-note");
             const tituloEl = document.getElementById("qrPersonalizadoTitulo");
             if (tituloEl) {
                 tituloEl.textContent = titulo;
@@ -1776,11 +1707,6 @@ async function ejecutarPago({ lineas, referencias, tipoPago, desglose = null }) 
         } else if (metodoPago === 'qr' && data.qr_data) {
             setProcessingUI(false);
             document.getElementById("qrImgContainer").innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?data=${encodeURIComponent(data.qr_data)}&size=220x220&margin=10" alt="QR de pago">`;
-            const note = document.getElementById("qrPackNote");
-            const esPack = tipoPago === "pack" || tipoPago === "pack_horas";
-            if (note) note.classList.toggle("hidden", !esPack);
-            const qrContainer = document.querySelector("#modalQR .qr-container");
-            if (qrContainer) qrContainer.classList.toggle("has-pack-note", esPack);
             const tituloPersonalizadoEl = document.getElementById("qrPersonalizadoTitulo");
             if (tituloPersonalizadoEl) tituloPersonalizadoEl.classList.add("hidden");
             if (!localStorage.getItem("qrInfoShown")) {
@@ -1994,10 +1920,6 @@ async function generarQRAdmin() {
 function cerrarQR() {
         document.getElementById("modalQR").style.display = "none";
         document.getElementById("loaderPago").classList.add("hidden");
-        const note = document.getElementById("qrPackNote");
-        if (note) note.classList.add("hidden");
-        const qrContainer = document.querySelector("#modalQR .qr-container");
-        if (qrContainer) qrContainer.classList.remove("has-pack-note");
         const tituloPersonalizadoEl = document.getElementById("qrPersonalizadoTitulo");
         if (tituloPersonalizadoEl) tituloPersonalizadoEl.classList.add("hidden");
     }
