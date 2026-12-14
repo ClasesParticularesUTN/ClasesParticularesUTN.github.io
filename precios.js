@@ -48,11 +48,21 @@ const PRECIOS_BASE = {
  * ============================================
  */
 const PRECIOS_ESPECIALES = {
-    "Da Silva Valentin": {
+    "Vogt Joel": {
         individual: {
-            packExamen: 10,
-            packMateria: 10000 * 14,
+            expres1h: 6500,
+            estandar2h: 11000,
+            precioPorHora1: 7000,
+            precioPorHora2: 5500,
+            packExamen: 11000 * 8,
+            packMateria: 11000 * 14,
         },
+        grupal: {
+            estandar2h: 8000,
+            precioPorHora: 4000,
+            packExamen: 8000 * 8,
+            packMateria: 8000 * 14
+        }
     },
     "Benitez Juan Martin": {
         individual: {
