@@ -47,6 +47,9 @@ const PERMISOS_POR_CORREO = {
     "ccamilavilla@gmail.com": {
         reservarSinAnticipacion12h: true
     },
+    'suaffine@gmail.com': {
+        reservarSinAnticipacion12h: true
+    },
 
     // Ejemplo para agregar una excepción nueva a un alumno puntual:
     // 'correo@ejemplo.com': {
