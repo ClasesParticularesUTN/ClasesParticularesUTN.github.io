@@ -64,6 +64,17 @@ const PRECIOS_ESPECIALES = {
             packMateria: 8000 * 14
         }
     },
+    "Da Silva Valentin": {
+        individual: {
+            expres1h: 6500,
+            estandar2h: 11000,
+            precioPorHora1: 7000,
+            precioPorHora2: 5500,
+            packExamen: 100,
+            packMateria: 11000 * 14,
+        },
+        
+    },
     "Benitez Juan Martin": {
         individual: {
             expres1h: 6500,
