@@ -100,6 +100,10 @@
         .mod-card .mod-desc { font-size: 0.75rem; color: #666; margin-bottom: 8px; line-height: 1.3; }
         .mod-card .mod-price { font-size: 0.8rem; font-weight: 700; color: var(--primary); display: flex; align-items: center; justify-content: center; gap: 6px; }
         .mod-card .mod-hint { font-size: 0.65rem; color: #999; margin-top: 2px; }
+        .pago-opcion { position: relative; }
+        .pago-opcion .pago-badge { display: inline-block; background: #1f9d55; color: #fff; font-size: 0.65rem; font-weight: 800; letter-spacing: 0.04em; padding: 3px 9px; border-radius: 20px; margin-bottom: 8px; }
+        .pago-opcion .pago-badge.neutro { background: #888; }
+        .pago-opcion .mod-price.ahorro { color: #1f9d55; }
         .badge-nuevo { display: inline-flex; align-items: center; gap: 3px; background: linear-gradient(135deg, #ff416c, #ff4b2b); color: #fff; font-size: 0.55rem; font-weight: 900; letter-spacing: 0.1em; padding: 3px 7px; border-radius: 20px; text-transform: uppercase; vertical-align: middle; box-shadow: 0 0 8px rgba(255,65,108,0.7), 0 2px 6px rgba(0,0,0,0.3); animation: bounce-nuevo 1.2s cubic-bezier(.36,.07,.19,.97) infinite; position: relative; }
         .badge-nuevo::before { content: '✦'; font-size: 0.45rem; }
         @keyframes bounce-nuevo { 0%, 100% { transform: translateY(0) scale(1); box-shadow: 0 0 8px rgba(255,65,108,0.7); } 40% { transform: translateY(-3px) scale(1.1); box-shadow: 0 0 16px rgba(255,65,108,0.95); } 60% { transform: translateY(-1px) scale(1.05); } }
@@ -1029,6 +1033,8 @@
             return reservadas + contarDiasUnicos(slots) > 2;
         }
 
+        // Descuento por pago rápido (el monto debe coincidir con la página de Pagos)
+        const DESCUENTO_PAGO_RAPIDO = 1000;
         const MSG_LIMITE_RESERVAS_SIN_PACK = 'Sin un pack solo podés tener dos clases reservadas. Para reservar más, aboná por adelantado tus próximas clases o comprá horas por adelantado.';
 
         const NUMERO_WHATSAPP_PROFESOR = "5493425271005";
@@ -1057,6 +1063,59 @@
                 window.open(`https://wa.me/${NUMERO_WHATSAPP_PROFESOR}?text=${encodeURIComponent(MENSAJE_WHATSAPP_PRIMERA_CLASE)}`, '_blank');
             }
             return false;
+        }
+
+        // Modal previo a finalizar la reserva: pagar ahora (con descuento) o después de la clase.
+        // Devuelve 'ahora', 'despues' o null si el alumno vuelve atrás.
+        async function elegirMomentoDePago() {
+            const html = `
+                <input type="hidden" id="pagoMomentoValue" value="" />
+                <p style="margin:0 0 12px; font-size:0.9rem; color:#333; text-align:center;">¿Cuándo querés pagar esta clase?</p>
+                <div class="mod-selector">
+                    <div class="mod-card pago-opcion" data-pago="ahora">
+                        <span class="pago-badge">-$${DESCUENTO_PAGO_RAPIDO} de descuento</span>
+                        <div class="mod-icon"><i class="fa-solid fa-bolt"></i></div>
+                        <div class="mod-title">Pagar ahora</div>
+                        <div class="mod-desc">Confirmamos tu reserva y te llevamos a Pagos.</div>
+                        <div class="mod-price ahorro">$${DESCUENTO_PAGO_RAPIDO} de descuento</div>
+                        <div class="mod-hint">Solo si pagás en este momento</div>
+                    </div>
+                    <div class="mod-card pago-opcion" data-pago="despues">
+                        <span class="pago-badge neutro">Precio normal</span>
+                        <div class="mod-icon"><i class="fa-solid fa-clock"></i></div>
+                        <div class="mod-title">Pagar después</div>
+                        <div class="mod-desc">Pagás al terminar la clase.</div>
+                        <div class="mod-price">Sin descuento</div>
+                        <div class="mod-hint">Precio normal de la clase</div>
+                    </div>
+                </div>
+            `;
+            const { isConfirmed, value } = await Swal.fire({
+                title: 'Elegí cómo pagar',
+                html,
+                customClass: { container: 'swal-modal-light' },
+                showCancelButton: true,
+                cancelButtonText: 'Volver',
+                confirmButtonText: 'Reservar',
+                confirmButtonColor: '#f3a661',
+                preConfirm: () => {
+                    const v = document.getElementById('pagoMomentoValue').value;
+                    if (!v) { Swal.showValidationMessage('Elegí una opción'); return false; }
+                    return v;
+                },
+                didOpen: () => {
+                    const cards = document.querySelectorAll('.pago-opcion');
+                    cards.forEach(card => {
+                        card.addEventListener('click', () => {
+                            cards.forEach(c => c.classList.remove('selected'));
+                            card.classList.add('selected');
+                            document.getElementById('pagoMomentoValue').value = card.dataset.pago;
+                            Swal.resetValidationMessage();
+                        });
+                    });
+                }
+            });
+            return isConfirmed ? value : null;
         }
 
         function swalPagoDeuda(options = {}) {
@@ -2769,6 +2828,18 @@
                     ? window.reservaDescuento
                     : 0;
 
+                // Elegir cuándo pagar. Se omite para admin, alumnos con horas a favor y reservas sin costo.
+                let pagarAhora = false;
+                const ofrecePagoRapido = !isAdmin
+                    && !tienePackActivo()
+                    && String(Alumno?.condicionPago) !== 'PackConDeuda'
+                    && precioNetoReserva > DESCUENTO_PAGO_RAPIDO;
+                if (ofrecePagoRapido) {
+                    const momentoPago = await elegirMomentoDePago();
+                    if (!momentoPago) return;
+                    pagarAhora = momentoPago === 'ahora';
+                }
+
                 localStorage.setItem('primeraReserva', 'false');
                 document.getElementById('loader-overlay').style.display = 'flex';
                 document.getElementById('loader-text').textContent = 'Asignando horario...';
@@ -2963,6 +3034,20 @@ ${textoFechas}`
                             ? formatearMontoDeuda(precioNetoReserva)
                             : null;
                         void enviarRecordatorioReserva(Alumno.nombre, Alumno.telefono, textoFechas, materia, { precioFinal: precioFinalRecordatorio, modalidad: modalidadRecordatorio, etiquetaPrecio: etiquetaPrecioRecordatorio, ubicacion: ubicacionReserva, debe });
+                    }
+
+                    if (pagarAhora) {
+                        await Swal.fire({
+                            icon: 'success',
+                            title: 'Reserva completada',
+                            html: `Pagá ahora mismo y tenés <strong>$${DESCUENTO_PAGO_RAPIDO} de descuento</strong>.<br>Te llevamos a Pagos.`,
+                            confirmButtonText: 'Ir a pagar',
+                            confirmButtonColor: '#f3a661',
+                            allowOutsideClick: false,
+                            allowEscapeKey: false
+                        });
+                        window.location.href = '../Pagos';
+                        return;
                     }
 
                     await Swal.fire({ icon: 'success', title: 'Reserva completada', html: '<span style="color: #ff5f5f; font-weight: 600;">Por favor, revise su correo electrónico</span>', confirmButtonColor: '#f3a661' });

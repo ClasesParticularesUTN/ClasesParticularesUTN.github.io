@@ -146,6 +146,13 @@
             border: 1px solid rgba(243, 166, 97, 0.25);
         }
         .cancel-badge i { font-size: 0.85rem; opacity: 0.8; }
+        .pago-rapido-badge {
+            display: inline-flex; align-items: center; gap: 6px; margin-top: 10px;
+            padding: 6px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 800;
+            color: #2ecc71; background: rgba(46, 204, 113, 0.10); border: 1px solid rgba(46, 204, 113, 0.35);
+        }
+        .pago-rapido-badge.hidden { display: none; }
+        .precio-rapido-orig { display: none; font-size: 0.8rem; color: var(--text-muted); text-decoration: line-through; }
         .controles { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
         .pago-checkbox { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 600; color: var(--text-main); cursor: pointer; background: rgba(128,128,128,0.12); padding: 10px 18px; border-radius: var(--radius-sm); transition: 0.2s; }
         .pago-checkbox:hover { background: rgba(128,128,128,0.2); }
@@ -604,7 +611,7 @@
 </div>
 
 <script>
-console.log("Ultimo update: 0:46");
+console.log("Ultimo update: pago rapido v2");
 const sessionData = sessionStorage.getItem("persona");
 let Alumno = sessionData ? JSON.parse(sessionData) : null;
 const GAS_URL = "https://servidorusuarios.onrender.com";
@@ -625,6 +632,11 @@ let horasCompraModalidad = 'individual';
 let horasCompraConfirmada = false;
 let cuponAplicado = null; // { codigo, correo, descuento } cuando hay un cupón validado y aplicado
 let pagoPackPendiente = null;
+
+// Descuento por pago rápido: si se paga hasta X minutos después de haber hecho la reserva,
+// se descuenta un monto fijo por cada clase que cumpla (nunca más que lo que cuesta esa clase).
+const MINUTOS_PAGO_RAPIDO = 10;
+const DESCUENTO_PAGO_RAPIDO = 1000;
 
 const HORAS_PACK_EXAMEN = 20;
 const HORAS_PACK_MATERIA = 40;
@@ -771,18 +783,47 @@ function calcularDescuentoUsuario(subtotal) {
     return redondearPrecio(Math.min(subtotal, descuentoPorcentaje + descuentoFijo));
 }
 
-function obtenerDescuentoAplicable(subtotal) {
+/** true si la clase fue reservada hace MINUTOS_PAGO_RAPIDO minutos o menos (y no está cancelada). */
+function claseCalificaPagoRapido(clase) {
+    if (!clase || clase.cancelada || !clase.creadaEn) return false;
+    const creada = new Date(clase.creadaEn).getTime();
+    if (!Number.isFinite(creada)) return false;
+    const transcurrido = Date.now() - creada;
+    return transcurrido >= 0 && transcurrido <= MINUTOS_PAGO_RAPIDO * 60 * 1000;
+}
+
+/**
+ * Descuento por pago rápido sobre las líneas que se van a cobrar. Solo cuentan las líneas
+ * que corresponden a una clase individual (tienen `codigo`); cada una descuenta hasta
+ * DESCUENTO_PAGO_RAPIDO, sin superar su propio monto.
+ */
+function calcularDescuentoPagoRapido(lineas) {
+    if (!Array.isArray(lineas)) return 0;
+    let total = 0;
+    lineas.forEach(L => {
+        if (L.codigo == null) return;
+        const clase = clases.find(c => String(c.codigo) === String(L.codigo));
+        if (!claseCalificaPagoRapido(clase)) return;
+        total += Math.min(DESCUENTO_PAGO_RAPIDO, redondearPrecio(L.precio));
+    });
+    return redondearPrecio(total);
+}
+
+function obtenerDescuentoAplicable(subtotal, lineas = []) {
     const descuentoUsuario = calcularDescuentoUsuario(subtotal);
     const subtotalRestante = Math.max(subtotal - descuentoUsuario, 0);
     const descuentoCupon = cuponAplicado
         ? calcularDescuentoCupon(subtotalRestante, cuponAplicado.descuento)
         : 0;
-    const monto = redondearPrecio(Math.min(subtotal, descuentoUsuario + descuentoCupon));
+    const restanteTrasOtros = Math.max(subtotal - descuentoUsuario - descuentoCupon, 0);
+    const descuentoRapido = Math.min(calcularDescuentoPagoRapido(lineas), restanteTrasOtros);
+    const monto = redondearPrecio(Math.min(subtotal, descuentoUsuario + descuentoCupon + descuentoRapido));
     if (monto <= 0) return null;
 
     const etiquetas = [];
     if (descuentoUsuario > 0) etiquetas.push("Descuento asignado");
     if (descuentoCupon > 0) etiquetas.push(`Cup\u00f3n ${cuponAplicado.codigo}`);
+    if (descuentoRapido > 0) etiquetas.push("Pago r\u00e1pido");
     return { monto, etiqueta: etiquetas.join(" + ") };
 }
 
@@ -847,8 +888,8 @@ function quitarCupon() {
 }
 
 /** Aplica los descuentos configurados y de cupón sobre el subtotal y actualiza el footer. */
-function aplicarDescuentoYRenderizarTotal(subtotal, mostrarFooter) {
-    const descuentoInfo = obtenerDescuentoAplicable(subtotal);
+function aplicarDescuentoYRenderizarTotal(subtotal, mostrarFooter, lineas = []) {
+    const descuentoInfo = obtenerDescuentoAplicable(subtotal, lineas);
     const descuento = descuentoInfo ? descuentoInfo.monto : 0;
     const totalFinal = redondearPrecio(Math.max(subtotal - descuento, 0));
 
@@ -1441,6 +1482,7 @@ async function cargarClases() {
                 recargo: redondearPrecio(recargo),
                 interesPersonalizado: c.interesPersonalizado === true,
                 codigo: c.codigo,
+                creadaEn: c.creadaEn || null, // cu\u00e1ndo se hizo la reserva (ISO)
                 cancelada: c.cancelada === true || String(c.cancelada).toLowerCase() === 'true'
             };
         });
@@ -1461,6 +1503,7 @@ function mostrarClases() {
         const card = document.createElement("div");
         card.className = "card";
         if (c.cancelada) card.classList.add("is-cancelada");
+        card.dataset.claseId = c.id;
         const tieneRecargo = c.precioBase && c.precioEditado && c.precioEditado !== c.precioBase;
         const precioBaseHtml = tieneRecargo
             ? `<span style="font-size:0.8rem; color:var(--text-muted); text-decoration:line-through; display:block;">$${c.precioBase.toFixed(2)}</span>`
@@ -1472,9 +1515,11 @@ function mostrarClases() {
                 <strong>${c.modalidad}</strong>
                 <span class="details"><i class="fas fa-calendar-alt"></i> ${c.fecha} | <i class="fas fa-clock"></i> ${c.horas} hs</span>
                 ${cancelBadgeHtml}
+                <div class="pago-rapido-badge hidden"></div>
             </div>
             <div class="controles">
                 ${precioBaseHtml}
+                <span class="precio-rapido-orig"></span>
                 <span class="price-display">$${c.precioEditado.toFixed(2)}</span>
                 <label class="pago-checkbox">
                     <input type="checkbox" value="${c.id}" onchange="actualizarTotal()"> Pagar
@@ -1483,8 +1528,37 @@ function mostrarClases() {
         contenedor.appendChild(card);
     });
 
+    refrescarDescuentosCards();
+
     // Inicializar estado del "Seleccionar todas" después de renderizar
     syncSelectAllClasesState();
+}
+
+/** Muestra/oculta en cada card el descuento por pago rápido (y el precio ya descontado). */
+function refrescarDescuentosCards() {
+    document.querySelectorAll('#productos .card[data-clase-id]').forEach(card => {
+        const clase = clases[card.dataset.claseId];
+        if (!clase) return;
+        const badge = card.querySelector('.pago-rapido-badge');
+        const origEl = card.querySelector('.precio-rapido-orig');
+        const precioEl = card.querySelector('.price-display');
+        if (!badge || !origEl || !precioEl) return;
+
+        if (claseCalificaPagoRapido(clase)) {
+            const limite = new Date(new Date(clase.creadaEn).getTime() + MINUTOS_PAGO_RAPIDO * 60 * 1000);
+            const hora = limite.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
+            const desc = Math.min(DESCUENTO_PAGO_RAPIDO, clase.precioEditado);
+            badge.innerHTML = `<i class="fas fa-bolt"></i> -$${desc} si pag\u00e1s antes de las ${hora}`;
+            badge.classList.remove('hidden');
+            origEl.textContent = `$${clase.precioEditado.toFixed(2)}`;
+            origEl.style.display = 'block';
+            precioEl.textContent = `$${redondearPrecio(clase.precioEditado - desc).toFixed(2)}`;
+        } else {
+            badge.classList.add('hidden');
+            origEl.style.display = 'none';
+            precioEl.textContent = `$${clase.precioEditado.toFixed(2)}`;
+        }
+    });
 }
 
 function getClaseCheckboxes() {
@@ -1669,7 +1743,7 @@ function actualizarTotal() {
     }
     renderizarNotaPackAutomatico(calcClases);
     document.getElementById("totalContainer").style.display = sel ? "block" : "none";
-    aplicarDescuentoYRenderizarTotal(total, sel);
+    aplicarDescuentoYRenderizarTotal(total, sel, calcClases ? calcClases.lineas : []);
 }
 
 async function ejecutarPago({ lineas, referencias, tipoPago, desglose = null }) {
@@ -1678,7 +1752,7 @@ async function ejecutarPago({ lineas, referencias, tipoPago, desglose = null }) 
     generarNuevaOrdenId();
 
     const subtotal = redondearPrecio(lineas.reduce((acc, L) => acc + redondearPrecio(L.precio), 0));
-    const descuentoInfo = obtenerDescuentoAplicable(subtotal);
+    const descuentoInfo = obtenerDescuentoAplicable(subtotal, lineas);
     const { items, total_amount } = itemsYTotalParaMercadoPago(lineas, descuentoInfo);
     registrarPagoPendienteWhatsapp(lineas, total_amount);
     const payload = {
@@ -1791,7 +1865,8 @@ function actualizarResumenPackClases() {
         pagoPackPendiente.lineas.reduce((total, linea) => total + linea.precio, 0) +
         clasesSeleccionadas.reduce((total, clase) => total + montoClaseConPack(clase), 0)
     );
-    const descuentoInfo = obtenerDescuentoAplicable(subtotal);
+    const lineasClases = clasesSeleccionadas.map(clase => ({ codigo: clase.codigo, precio: montoClaseConPack(clase) }));
+    const descuentoInfo = obtenerDescuentoAplicable(subtotal, lineasClases);
     const total = redondearPrecio(Math.max(subtotal - (descuentoInfo?.monto || 0), 0));
     const totalEl = document.getElementById('packClasesTotal');
     if (totalEl) totalEl.textContent = total.toFixed(2).replace('.', ',');
@@ -1934,6 +2009,13 @@ function aceptarInfoQR() {
         const qrModal = document.getElementById("modalQR");
         if (qrModal) qrModal.style.display = "flex";
     }
+// La ventana del descuento por pago rápido vence con el tiempo: refrescamos el total visible.
+setInterval(() => {
+    refrescarDescuentosCards();
+    const footer = document.getElementById("totalContainer");
+    if (modoPago === 'clases' && footer && footer.style.display === "block") actualizarTotal();
+}, 15000);
+
 function toggleTheme() { document.body.classList.toggle('light-mode'); }
 </script>
 </body>
