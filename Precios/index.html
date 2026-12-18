@@ -137,6 +137,47 @@
 
         .no-price { color: var(--text-subtitle); font-style: italic; font-size: 0.8rem; }
 
+        /* --- Precio normal vs. Pago anticipado --- */
+        .price-item-dual { flex-direction: column; align-items: stretch; gap: 12px; }
+        .price-dual { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+        .price-opt {
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+            padding: 9px 8px; border-radius: 12px;
+            background: rgba(128,128,128,0.08);
+            border: 1px solid rgba(128,128,128,0.18);
+        }
+        .price-opt-label {
+            font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+            color: var(--text-subtitle); white-space: nowrap;
+        }
+        .price-opt .price-value { margin-left: 0; font-size: 1.1rem; white-space: nowrap; }
+        .price-item:not(.price-item-dual) .price-value { white-space: nowrap; }
+        .price-opt-anticipado {
+            background: rgba(34, 197, 94, 0.1);
+            border-color: rgba(34, 197, 94, 0.5);
+            box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.08) inset;
+        }
+        .price-opt-anticipado .price-opt-label { color: #22c55e; }
+        .price-opt-anticipado .price-opt-label { display: block; white-space: normal; text-align: center; line-height: 1.5; }
+        .price-opt-anticipado .price-opt-label i { margin-right: 3px; }
+        .price-opt-anticipado .info-trigger { display: inline-flex; vertical-align: middle; margin-left: 4px; width: 16px; height: 16px; font-size: 0.58rem; border-color: currentColor; color: inherit; }
+        .price-opt-anticipado .info-trigger:hover { background: rgba(34, 197, 94, 0.18); }
+        .price-opt-anticipado .price-value { color: #22c55e; }
+        body.light-mode .price-opt-anticipado .price-opt-label,
+        body.light-mode .price-opt-anticipado .price-value { color: #15803d; }
+
+        .pago-nota {
+            display: flex; align-items: center; gap: 10px;
+            width: fit-content; max-width: min(640px, 100%); margin: -14px auto 40px; padding: 10px 18px;
+            font-size: 0.82rem; line-height: 1.4; text-align: left;
+            color: var(--text-main);
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.4);
+            border-radius: 14px;
+        }
+        .pago-nota i { color: #22c55e; font-size: 1rem; flex-shrink: 0; }
+        body.light-mode .pago-nota i { color: #15803d; }
+
         .price-label-row {
             display: inline-flex;
             align-items: center;
@@ -592,6 +633,12 @@
             <i class="fas fa-compass"></i> ¿No sabés qué clase elegir? Hacé el test
         </button>
         
+        <p class="pago-nota">
+            <i class="fa-solid fa-bolt"></i>
+            <span><strong>Pago anticipado:</strong> si pagás en el momento de reservar, tenés <strong>$1.000 de descuento</strong> por clase. Los packs ya tienen su precio especial.</span>
+            <button type="button" class="info-trigger" onclick="openPagoModal()" aria-label="¿Qué es el pago anticipado?">?</button>
+        </p>
+
         <div class="pricing-container">
             <div class="pricing-card">
                 <span class="badge">Más Personalizado</span>
@@ -600,16 +647,22 @@
                     Clases exclusivas diseñadas <strong>para tu ritmo</strong> y tus objetivos personales.
                 </p>
                 
-                <div class="price-item">
+                <div class="price-item price-item-dual">
                     <span class="price-label">Clase Express<small>1 hora de clase</small></span>
-                    <span class="price-value" id="precio-ind-expres">$5.000</span>
+                    <div class="price-dual">
+                        <div class="price-opt"><span class="price-opt-label">Precio</span><span class="price-value" id="precio-ind-expres">$5.000</span></div>
+                        <div class="price-opt price-opt-anticipado"><span class="price-opt-label"><i class="fa-solid fa-bolt"></i>Pago<br>anticipado<button type="button" class="info-trigger" onclick="openPagoModal()" aria-label="¿Qué es el pago anticipado?">?</button></span><span class="price-value" data-anticipado-de="precio-ind-expres">$5.000</span></div>
+                    </div>
                 </div>
-                <div class="price-item price-item-badged">
+                <div class="price-item price-item-dual price-item-badged">
                     <span class="item-badge">La más elegida</span>
                     <span class="price-label">Clase Estándar<small>2 horas seguidas</small></span>
-                    <span class="price-value" id="precio-ind-estandar">$9.000</span>
+                    <div class="price-dual">
+                        <div class="price-opt"><span class="price-opt-label">Precio</span><span class="price-value" id="precio-ind-estandar">$9.000</span></div>
+                        <div class="price-opt price-opt-anticipado"><span class="price-opt-label"><i class="fa-solid fa-bolt"></i>Pago<br>anticipado<button type="button" class="info-trigger" onclick="openPagoModal()" aria-label="¿Qué es el pago anticipado?">?</button></span><span class="price-value" data-anticipado-de="precio-ind-estandar">$9.000</span></div>
+                    </div>
                 </div>
-                <div class="price-item" id="item-clase-consulta">
+                <div class="price-item price-item-dual" id="item-clase-consulta">
                     <span class="price-label">
                         <span class="price-label-row">
                             Clase de Consulta
@@ -617,7 +670,10 @@
                         </span>
                         <small>1 hora de clase</small>
                     </span>
-                    <span class="price-value" id="precio-ind-consulta-1h">$8.000</span>
+                    <div class="price-dual">
+                        <div class="price-opt"><span class="price-opt-label">Precio</span><span class="price-value" id="precio-ind-consulta-1h">$8.000</span></div>
+                        <div class="price-opt price-opt-anticipado"><span class="price-opt-label"><i class="fa-solid fa-bolt"></i>Pago<br>anticipado<button type="button" class="info-trigger" onclick="openPagoModal()" aria-label="¿Qué es el pago anticipado?">?</button></span><span class="price-value" data-anticipado-de="precio-ind-consulta-1h">$8.000</span></div>
+                    </div>
                 </div>
                 <div class="price-item highlight-pack">
                     <span class="price-label"><strong>Pack Preparación Examen</strong><small>10 clases (20hs totales)</small></span>
@@ -640,11 +696,14 @@
                     <span class="price-label">Clase Express<small>No disponible en grupo</small></span>
                     <span class="no-price">No se puede</span>
                 </div>
-                <div class="price-item">
+                <div class="price-item price-item-dual">
                     <span class="price-label">Clase Estándar<small>2 horas seguidas</small></span>
-                    <span class="price-value" id="precio-grup-estandar">$6.000 c/u</span>
+                    <div class="price-dual">
+                        <div class="price-opt"><span class="price-opt-label">Precio</span><span class="price-value" id="precio-grup-estandar">$6.000 c/u</span></div>
+                        <div class="price-opt price-opt-anticipado"><span class="price-opt-label"><i class="fa-solid fa-bolt"></i>Pago<br>anticipado<button type="button" class="info-trigger" onclick="openPagoModal()" aria-label="¿Qué es el pago anticipado?">?</button></span><span class="price-value" data-anticipado-de="precio-grup-estandar">$6.000 c/u</span></div>
+                    </div>
                 </div>
-                <div class="price-item" id="item-clase-consulta-grupal">
+                <div class="price-item price-item-dual" id="item-clase-consulta-grupal">
                     <span class="price-label">
                         <span class="price-label-row">
                             Clase de Consulta
@@ -652,7 +711,10 @@
                         </span>
                         <small>1 hora de clase</small>
                     </span>
-                    <span class="price-value" id="precio-grup-consulta-1h">$5.000 c/u</span>
+                    <div class="price-dual">
+                        <div class="price-opt"><span class="price-opt-label">Precio</span><span class="price-value" id="precio-grup-consulta-1h">$5.000 c/u</span></div>
+                        <div class="price-opt price-opt-anticipado"><span class="price-opt-label"><i class="fa-solid fa-bolt"></i>Pago<br>anticipado<button type="button" class="info-trigger" onclick="openPagoModal()" aria-label="¿Qué es el pago anticipado?">?</button></span><span class="price-value" data-anticipado-de="precio-grup-consulta-1h">$5.000 c/u</span></div>
+                    </div>
                 </div>
                 <div class="price-item highlight-pack">
                     <span class="price-label"><strong>Pack Preparación Examen</strong><small>10 clases (20hs totales)</small></span>
@@ -671,13 +733,19 @@
                     Modalidad de <strong>resolución guiada</strong>: se desarrolla el trabajo práctico consigna por consigna durante la clase (hasta 2 horas) y se entrega al alumno la resolución elaborada para estudio y presentación.
                 </p>
 
-                <div class="price-item">
+                <div class="price-item price-item-dual">
                     <span class="price-label">Clase individual<small>Hasta 2 horas</small></span>
-                    <span class="price-value" id="precio-tp-individual">$15.000</span>
+                    <div class="price-dual">
+                        <div class="price-opt"><span class="price-opt-label">Precio</span><span class="price-value" id="precio-tp-individual">$15.000</span></div>
+                        <div class="price-opt price-opt-anticipado"><span class="price-opt-label"><i class="fa-solid fa-bolt"></i>Pago<br>anticipado<button type="button" class="info-trigger" onclick="openPagoModal()" aria-label="¿Qué es el pago anticipado?">?</button></span><span class="price-value" data-anticipado-de="precio-tp-individual">$15.000</span></div>
+                    </div>
                 </div>
-                <div class="price-item highlight-pack">
+                <div class="price-item price-item-dual highlight-pack">
                     <span class="price-label">Clase grupal<small>Hasta 2 horas. Precio por persona</small></span>
-                    <span class="price-value" id="precio-tp-grupal">$20.000</span>
+                    <div class="price-dual">
+                        <div class="price-opt"><span class="price-opt-label">Precio</span><span class="price-value" id="precio-tp-grupal">$20.000</span></div>
+                        <div class="price-opt price-opt-anticipado"><span class="price-opt-label"><i class="fa-solid fa-bolt"></i>Pago<br>anticipado<button type="button" class="info-trigger" onclick="openPagoModal()" aria-label="¿Qué es el pago anticipado?">?</button></span><span class="price-value" data-anticipado-de="precio-tp-grupal">$20.000</span></div>
+                    </div>
                 </div>
                 <p class="group-disclaimer" style="margin-top: 0.75rem; font-size: 0.85em; opacity: 0.85;">
                     * Si el TP se resuelve antes de las 2 horas (poco frecuente, puede pasar si solo se necesita resolver un ítem o una parte puntual), el valor de la clase no varía.
@@ -712,6 +780,32 @@
                 </div>
             </div>
             <button type="button" class="btn-modal-close" onclick="closeConsultaModal()">Entendido</button>
+        </div>
+    </div>
+
+    <!-- Modal Pago anticipado -->
+    <div class="modal-overlay" id="pago-modal" onclick="if(event.target === this) closePagoModal()">
+        <div class="modal-box modal-box-consulta">
+            <button type="button" class="modal-close" onclick="closePagoModal()" aria-label="Cerrar"><i class="fas fa-times"></i></button>
+            <div class="modal-icon"><i class="fas fa-circle-question"></i></div>
+            <h4>¿Qué es el pago anticipado?</h4>
+            <div class="modal-compare">
+                <div class="modal-compare-block">
+                    <h5>Si pagás al momento de reservar</h5>
+                    <ul>
+                        <li>Tenés <strong>$1.000 de descuento</strong> en tu clase.</li>
+                        <li>Al reservar, elegís <strong>"Pagar ahora"</strong> y te llevamos directo a la página de pagos.</li>
+                    </ul>
+                </div>
+                <div class="modal-compare-block">
+                    <h5>Si pagás después de la clase</h5>
+                    <ul>
+                        <li>Se te cobra el <strong>precio normal</strong>, sin descuento.</li>
+                        <li>Abonás al terminar la clase, como siempre.</li>
+                    </ul>
+                </div>
+            </div>
+            <button type="button" class="btn-modal-close" onclick="closePagoModal()">Entendido</button>
         </div>
     </div>
 
@@ -943,6 +1037,17 @@
                 document.getElementById('precio-tp-individual').textContent = '$' + PRECIOS.tp.individual.toLocaleString('es-AR');
                 document.getElementById('precio-tp-grupal').textContent = '$' + PRECIOS.tp.grupal.toLocaleString('es-AR') + ' c/u';
             }
+
+            // Pago anticipado: precio normal menos el descuento (debe coincidir con Reservas/Pagos).
+            const DESCUENTO_PAGO_ANTICIPADO = 1000;
+            document.querySelectorAll('[data-anticipado-de]').forEach(function (el) {
+                const origen = document.getElementById(el.dataset.anticipadoDe);
+                if (!origen) return;
+                const normal = parseInt(origen.textContent.replace(/\D/g, ''), 10);
+                if (!Number.isFinite(normal)) return;
+                const sufijo = /c\/u/.test(origen.textContent) ? ' c/u' : '';
+                el.textContent = '$' + Math.max(0, normal - DESCUENTO_PAGO_ANTICIPADO).toLocaleString('es-AR') + sufijo;
+            });
         });
 
         function openConsultaModal() {
@@ -951,6 +1056,14 @@
         }
         function closeConsultaModal() {
             document.getElementById('consulta-modal').classList.remove('is-open');
+            document.body.style.overflow = '';
+        }
+        function openPagoModal() {
+            document.getElementById('pago-modal').classList.add('is-open');
+            document.body.style.overflow = 'hidden';
+        }
+        function closePagoModal() {
+            document.getElementById('pago-modal').classList.remove('is-open');
             document.body.style.overflow = '';
         }
         function openTpModal() {
@@ -964,6 +1077,7 @@
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {
                 closeConsultaModal();
+                closePagoModal();
                 closeTpModal();
             }
         });
