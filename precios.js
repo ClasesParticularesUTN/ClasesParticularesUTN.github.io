@@ -19,18 +19,18 @@ function normalizarTexto(texto) {
  */
 const PRECIOS_BASE = {
     individual: {
-            expres1h: 6500,
-            estandar2h: 10000,
-            consulta1h: 10000,
-            precioPorHora1: 6500,
-            precioPorHora2: 5000,
+            expres1h: 7000,
+            estandar2h: 11000,
+            consulta1h: 11000,
+            precioPorHora1: 5500,
+            precioPorHora2: 5500,
             packExamen: 10000 * 8,
             packMateria: 10000 *14,
     },
     grupal: {
-        estandar2h: 7000,
-        consulta1h: 6000,
-        precioPorHora: 3500,
+        estandar2h: 8000,
+        consulta1h: 4000,
+        precioPorHora: 4000,
         packExamen: 7000 * 8,
         packMateria: 7000 * 14
     },
