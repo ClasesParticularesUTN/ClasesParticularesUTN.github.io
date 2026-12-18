@@ -612,7 +612,7 @@
 
 <script>
 console.log("Ultimo update: pago rapido v2");
-const sessionData = sessionStorage.getItem("persona");
+const sessionData = localStorage.getItem("persona");
 let Alumno = sessionData ? JSON.parse(sessionData) : null;
 const GAS_URL = "https://servidorusuarios.onrender.com";
 const BASE_BACKEND = "https://mercadopago-azsj.onrender.com";

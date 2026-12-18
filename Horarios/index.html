@@ -3037,15 +3037,6 @@ ${textoFechas}`
                     }
 
                     if (pagarAhora) {
-                        await Swal.fire({
-                            icon: 'success',
-                            title: 'Reserva completada',
-                            html: `Pagá ahora mismo y tenés <strong>$${DESCUENTO_PAGO_RAPIDO} de descuento</strong>.<br>Te llevamos a Pagos.`,
-                            confirmButtonText: 'Ir a pagar',
-                            confirmButtonColor: '#f3a661',
-                            allowOutsideClick: false,
-                            allowEscapeKey: false
-                        });
                         window.location.href = '../Pagos';
                         return;
                     }
