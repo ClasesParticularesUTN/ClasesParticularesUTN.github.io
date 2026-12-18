@@ -99,6 +99,12 @@
             box-shadow: 0 10px 30px rgba(0,0,0,0.1);
         }
 
+        /* Escritorio: Individual y Grupal arriba (más anchas), TP abajo centrada */
+        @media (min-width: 769px) {
+            .pricing-container { grid-template-columns: repeat(2, 1fr); max-width: 1000px; }
+            .pricing-card-tp { grid-column: 1 / -1; width: 100%; max-width: 560px; justify-self: center; }
+        }
+
         .pricing-card h3 { font-size: 1.7rem; margin-bottom: 15px; color: var(--primary); font-weight: 700; }
 
         .group-disclaimer {
@@ -726,7 +732,7 @@
                 </div>
             </div>
 
-            <div class="pricing-card">
+            <div class="pricing-card pricing-card-tp">
                 <span class="badge" style="background: #a35a2d; color: white;">Trabajos Prácticos</span>
                 <h3>Preparación de TPs</h3>
                 <p class="group-disclaimer">
