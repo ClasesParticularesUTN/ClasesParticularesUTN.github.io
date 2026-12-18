@@ -166,18 +166,18 @@ const PRECIOS_ESPECIALES = {
     
     "Godoy Juan": {
         individual: {
-            expres1h: PRECIOS_BASE.individual.expres1h + 750,
-            estandar2h: PRECIOS_BASE.individual.estandar2h + 1500,
-            precioPorHora1: PRECIOS_BASE.individual.precioPorHora1 + 750,
-            precioPorHora2: PRECIOS_BASE.individual.precioPorHora2 + 750,
-            packExamen: (PRECIOS_BASE.individual.estandar2h + 1500) * 8,
-            packMateria: (PRECIOS_BASE.individual.estandar2h + 1500) * 14,
+            expres1h: PRECIOS_BASE.individual.expres1h + 500,
+            estandar2h: PRECIOS_BASE.individual.estandar2h + 1000,
+            precioPorHora1: PRECIOS_BASE.individual.precioPorHora1 + 250,
+            precioPorHora2: PRECIOS_BASE.individual.precioPorHora2 + 250,
+            packExamen: (PRECIOS_BASE.individual.estandar2h + 1000) * 8,
+            packMateria: (PRECIOS_BASE.individual.estandar2h + 1000) * 14,
         },
         grupal: {
-            estandar2h: PRECIOS_BASE.grupal.estandar2h + 1500,
-            precioPorHora: PRECIOS_BASE.grupal.precioPorHora + 750,
-            packExamen: (PRECIOS_BASE.grupal.estandar2h + 1500) * 8,
-            packMateria: (PRECIOS_BASE.grupal.estandar2h + 1500) * 14
+            estandar2h: PRECIOS_BASE.grupal.estandar2h + 1000,
+            precioPorHora: PRECIOS_BASE.grupal.precioPorHora + 5000,
+            packExamen: (PRECIOS_BASE.grupal.estandar2h + 1000) * 8,
+            packMateria: (PRECIOS_BASE.grupal.estandar2h + 1000) * 14
         },
         tp: {
             individual: 25000,
@@ -188,18 +188,18 @@ const PRECIOS_ESPECIALES = {
     
     "Villanueva Paulina": {
         individual: {
-            expres1h: PRECIOS_BASE.individual.expres1h + 1000,
-            estandar2h: PRECIOS_BASE.individual.estandar2h + 2000,
-            precioPorHora1: PRECIOS_BASE.individual.precioPorHora1 + 1000,
-            precioPorHora2: PRECIOS_BASE.individual.precioPorHora2 + 1000,
-            packExamen: (PRECIOS_BASE.individual.estandar2h + 2000) * 8,
-            packMateria: (PRECIOS_BASE.individual.estandar2h + 2000) * 14,
+            expres1h: 7000,
+            estandar2h: 12000,
+            precioPorHora1: 7000,
+            precioPorHora2: 6000,
+            packExamen: 96000,
+            packMateria: 168000,
         },
         grupal: {
-            estandar2h: PRECIOS_BASE.grupal.estandar2h + 2000,
+            estandar2h: PRECIOS_BASE.grupal.estandar2h + 1000,
             precioPorHora: PRECIOS_BASE.grupal.precioPorHora + 1000,
-            packExamen: (PRECIOS_BASE.grupal.estandar2h + 2000) * 8,
-            packMateria: (PRECIOS_BASE.grupal.estandar2h + 2000) * 14
+            packExamen: (PRECIOS_BASE.grupal.estandar2h + 1000) * 8,
+            packMateria: (PRECIOS_BASE.grupal.estandar2h + 1000) * 14
         },
         tp: {
             individual: 25000,
@@ -209,18 +209,18 @@ const PRECIOS_ESPECIALES = {
     
     "Nigorra Andres": {
         individual: {
-            expres1h: PRECIOS_BASE.individual.expres1h + 1000,
-            estandar2h: PRECIOS_BASE.individual.estandar2h + 2000,
-            precioPorHora1: PRECIOS_BASE.individual.precioPorHora1 + 1000,
-            precioPorHora2: PRECIOS_BASE.individual.precioPorHora2 + 1000,
-            packExamen: (PRECIOS_BASE.individual.estandar2h + 2000) * 8,
-            packMateria: (PRECIOS_BASE.individual.estandar2h + 2000) * 14,
+            expres1h: 7000,
+            estandar2h: 12000,
+            precioPorHora1: 7000,
+            precioPorHora2: 6000,
+            packExamen: 96000,
+            packMateria: 168000,
         },
         grupal: {
-            estandar2h: PRECIOS_BASE.grupal.estandar2h + 2000,
+            estandar2h: PRECIOS_BASE.grupal.estandar2h + 1000,
             precioPorHora: PRECIOS_BASE.grupal.precioPorHora + 1000,
-            packExamen: (PRECIOS_BASE.grupal.estandar2h + 2000) * 8,
-            packMateria: (PRECIOS_BASE.grupal.estandar2h + 2000) * 14
+            packExamen: (PRECIOS_BASE.grupal.estandar2h + 1000) * 8,
+            packMateria: (PRECIOS_BASE.grupal.estandar2h + 1000) * 14
         },
         tp: {
             individual: 25000,
