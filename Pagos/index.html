@@ -202,12 +202,17 @@
         @keyframes modalIn { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
 
         /* QR modal */
-        .qr-container { background: var(--card-bg); padding: 0; border-radius: 24px; text-align: center; max-width: 340px; width: 100%; overflow: hidden; border: 1px solid var(--glass-border); box-shadow: 0 24px 56px rgba(0,0,0,0.45); }
+        .qr-container { background: var(--card-bg); padding: 0; border-radius: 24px; text-align: center; max-width: 380px; width: 100%; max-height: 90vh; overflow-y: auto; border: 1px solid var(--glass-border); box-shadow: 0 24px 56px rgba(0,0,0,0.45); }
         .qr-container .modal-inner { padding: 28px 24px 24px; }
         .qr-container .qr-header { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 20px; }
         .qr-container .qr-header i { font-size: 1.5rem; color: var(--primary); }
         .qr-container .qr-header span { font-size: 1.1rem; font-weight: 700; color: var(--text-main); }
         .qr-container .qr-frame { background: #fff; border-radius: 16px; padding: 20px; margin: 0 auto 20px; width: fit-content; box-shadow: 0 8px 24px rgba(0,0,0,0.2), inset 0 0 0 1px rgba(0,0,0,0.06); }
+        .qr-container.requires-terms .qr-frame { filter: blur(10px); pointer-events: none; user-select: none; }
+        .qr-terms-check { display: none; align-items: flex-start; gap: 9px; margin: 0 0 18px; text-align: left; color: var(--text-main); font-size: 0.82rem; line-height: 1.5; cursor: pointer; }
+        .qr-terms-check.is-visible { display: flex; }
+        .qr-terms-check input { width: 18px; height: 18px; flex: 0 0 auto; margin-top: 2px; accent-color: var(--primary); }
+        .qr-terms-check a { color: var(--primary); font-weight: 700; }
         .qr-container #qrImgContainer { line-height: 0; }
         .qr-container #qrImgContainer img { width: 220px; height: 220px; display: block; border-radius: 8px; }
         .qr-container .qr-hint { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 22px; margin-top: 22px; font-weight: 500; }
@@ -542,6 +547,10 @@
                 <div id="qrImgContainer"></div>
             </div>
             <p class="qr-hint">Abr&#237; la app de tu banco o billetera y escane&#225; el c&#243;digo</p>
+            <label id="qrTermsCheck" class="qr-terms-check" for="qrTermsAccepted">
+                <input type="checkbox" id="qrTermsAccepted" onchange="actualizarAceptacionTerminosQR()">
+                <span>Ya he leído los <a href="/TerminosYCondiciones/index.html" target="_blank" rel="noopener noreferrer">términos y condiciones</a>.</span>
+            </label>
             <button class="btn-cerrar" onclick="cerrarQR()"><i class="fas fa-times"></i> Cerrar</button>
         </div>
     </div>
@@ -1176,6 +1185,7 @@ async function generarQRPersonalizado({ precio, titulo, referencia }) {
         const data = await res.json();
         if (data.qr_data) {
             setProcessingUI(false);
+            configurarAceptacionTerminosQR(false);
             document.getElementById("qrImgContainer").innerHTML =
                 `<img src="https://api.qrserver.com/v1/create-qr-code/?data=${encodeURIComponent(data.qr_data)}&size=220x220&margin=10" alt="QR de pago">`;
 
@@ -1751,7 +1761,7 @@ function actualizarTotal() {
     aplicarDescuentoYRenderizarTotal(total, sel, calcClases ? calcClases.lineas : []);
 }
 
-async function ejecutarPago({ lineas, referencias, tipoPago, desglose = null }) {
+async function ejecutarPago({ lineas, referencias, tipoPago, desglose = null, requiereAceptacionTerminos = false }) {
     if (!lineas?.length) return;
 
     generarNuevaOrdenId();
@@ -1785,6 +1795,7 @@ async function ejecutarPago({ lineas, referencias, tipoPago, desglose = null }) 
             window.location.href = data.init_point;
         } else if (metodoPago === 'qr' && data.qr_data) {
             setProcessingUI(false);
+            configurarAceptacionTerminosQR(requiereAceptacionTerminos);
             document.getElementById("qrImgContainer").innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?data=${encodeURIComponent(data.qr_data)}&size=220x220&margin=10" alt="QR de pago">`;
             const tituloPersonalizadoEl = document.getElementById("qrPersonalizadoTitulo");
             if (tituloPersonalizadoEl) tituloPersonalizadoEl.classList.add("hidden");
@@ -1818,7 +1829,7 @@ function iniciarPagoPack({ lineas, referencias, tipoPago }) {
         mostrarModalPackClases();
         return;
     }
-    ejecutarPago({ lineas, referencias, tipoPago });
+    ejecutarPago({ lineas, referencias, tipoPago, requiereAceptacionTerminos: true });
 }
 
 function mostrarModalPackClases() {
@@ -1918,7 +1929,7 @@ function confirmarPackConClases() {
     const modal = document.getElementById('modalPackClases');
     if (modal) modal.style.display = 'none';
     pagoPackPendiente = null;
-    ejecutarPago({ lineas, referencias, tipoPago, desglose });
+    ejecutarPago({ lineas, referencias, tipoPago, desglose, requiereAceptacionTerminos: true });
 }
 
 async function pagarSeleccion() {
@@ -1980,6 +1991,7 @@ async function generarQRAdmin() {
         const data = await res.json();
         if (data.qr_data) {
             setProcessingUI(false);
+            configurarAceptacionTerminosQR(false);
             document.getElementById("qrImgContainer").innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?data=${encodeURIComponent(data.qr_data)}&size=220x220&margin=10" alt="QR de pago">`;
             const tituloPersonalizadoEl = document.getElementById("qrPersonalizadoTitulo");
             if (tituloPersonalizadoEl) tituloPersonalizadoEl.classList.add("hidden");
@@ -2003,6 +2015,21 @@ function cerrarQR() {
         const tituloPersonalizadoEl = document.getElementById("qrPersonalizadoTitulo");
         if (tituloPersonalizadoEl) tituloPersonalizadoEl.classList.add("hidden");
     }
+function configurarAceptacionTerminosQR(requiereAceptacion) {
+    const qrContainer = document.querySelector("#modalQR .qr-container");
+    const check = document.getElementById("qrTermsCheck");
+    const input = document.getElementById("qrTermsAccepted");
+    if (!qrContainer || !check || !input) return;
+
+    input.checked = false;
+    check.classList.toggle("is-visible", requiereAceptacion);
+    qrContainer.classList.toggle("requires-terms", requiereAceptacion);
+}
+function actualizarAceptacionTerminosQR() {
+    const qrContainer = document.querySelector("#modalQR .qr-container");
+    const input = document.getElementById("qrTermsAccepted");
+    if (qrContainer && input) qrContainer.classList.toggle("requires-terms", !input.checked);
+}
 function cerrarRechazo() {
         document.getElementById("modalRechazo").style.display = "none";
         setProcessingUI(false);
