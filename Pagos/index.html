@@ -209,9 +209,10 @@
         .qr-container .qr-header span { font-size: 1.1rem; font-weight: 700; color: var(--text-main); }
         .qr-container .qr-frame { background: #fff; border-radius: 16px; padding: 20px; margin: 0 auto 20px; width: fit-content; box-shadow: 0 8px 24px rgba(0,0,0,0.2), inset 0 0 0 1px rgba(0,0,0,0.06); }
         .qr-container.requires-terms .qr-frame { filter: blur(10px); pointer-events: none; user-select: none; }
-        .qr-terms-check { display: none; align-items: flex-start; gap: 9px; margin: 0 0 18px; text-align: left; color: var(--text-main); font-size: 0.82rem; line-height: 1.5; cursor: pointer; }
+        .qr-terms-check { display: none; align-items: center; justify-content: center; gap: 9px; margin: 0 0 18px; text-align: center; color: var(--text-main); font-size: 0.82rem; line-height: 1.5; cursor: pointer; }
         .qr-terms-check.is-visible { display: flex; }
-        .qr-terms-check input { width: 18px; height: 18px; flex: 0 0 auto; margin-top: 2px; accent-color: var(--primary); }
+        .qr-terms-check input { width: 18px; height: 18px; flex: 0 0 auto; accent-color: var(--primary); }
+        .qr-terms-check input:disabled { opacity: 1; cursor: default; }
         .qr-terms-check a { color: var(--primary); font-weight: 700; }
         .qr-container #qrImgContainer { line-height: 0; }
         .qr-container #qrImgContainer img { width: 220px; height: 220px; display: block; border-radius: 8px; }
@@ -2022,13 +2023,17 @@ function configurarAceptacionTerminosQR(requiereAceptacion) {
     if (!qrContainer || !check || !input) return;
 
     input.checked = false;
+    input.disabled = false;
     check.classList.toggle("is-visible", requiereAceptacion);
     qrContainer.classList.toggle("requires-terms", requiereAceptacion);
 }
 function actualizarAceptacionTerminosQR() {
     const qrContainer = document.querySelector("#modalQR .qr-container");
     const input = document.getElementById("qrTermsAccepted");
-    if (qrContainer && input) qrContainer.classList.toggle("requires-terms", !input.checked);
+    if (qrContainer && input) {
+        qrContainer.classList.toggle("requires-terms", !input.checked);
+        input.disabled = input.checked;
+    }
 }
 function cerrarRechazo() {
         document.getElementById("modalRechazo").style.display = "none";
