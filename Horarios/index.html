@@ -896,7 +896,7 @@
                     <ul class="terms-list">
                         <li><strong>Dos días antes o más</strong> (respecto al día de la clase) → <strong>sin costo</strong>.</li>
                         <li><strong>El día anterior</strong> a la clase → se cobra el <strong>25&nbsp;%</strong>, sin importar a qué día la muevas.</li>
-                        <li><strong>El mismo día</strong> de la clase → se cobra el <strong>50&nbsp;%</strong>.</li>
+                        <li><strong>El mismo día</strong> de la clase → se cobra el <strong>50&nbsp;%</strong>, y solo se puede hasta <strong>una hora antes</strong> de que empiece.</li>
                         <li>Si la clase estaba pendiente de pago, el recargo se suma a su precio. Si ya estaba paga o cubierta con tu pack, el recargo queda como un cargo aparte pendiente de pago.</li>
                     </ul>
                 </section>
@@ -2175,14 +2175,14 @@
                     <span class="cancel-tyc-pct ${dot}">${pct}</span>
                 </div>`;
             const r = await Swal.fire({
-                title: 'Hay cambios en las reservas',
+                title: 'Cambios en términos y condiciones',
                 html: `
                     <p class="cancel-reprog-titulo">🔁 Nuevo: reprogramar una clase</p>
                     <p class="cancel-reprog-nota">Desde el menú de usuario, con el botón <b>Cancelar / Reprogramar</b>, podés mover una clase a otro horario de la misma semana.</p>
                     <div class="cancel-tyc-list" style="margin-top:8px;">
                         ${fila('ok', 'Dos días antes o más', 'Respecto al día de la clase', 'Sin costo')}
                         ${fila('mid', 'El día anterior', 'No importa a qué día la muevas', '25% del precio')}
-                        ${fila('mid', 'El mismo día', 'De la clase', '50% del precio')}
+                        ${fila('mid', 'El mismo día', 'Hasta una hora antes de la clase', '50% del precio')}
                     </div>
                     <p class="cancel-reprog-titulo">❌ Nuevas reglas para cancelar</p>
                     <div class="cancel-tyc-list">
@@ -3271,7 +3271,8 @@ ${textoFechas}`
             const h = idReserva
                 ? (Alumno.horarios || []).find(x => x && typeof x === 'object' && String(x.id) === String(idReserva))
                 : null;
-            const sePuedeReprogramar = !!h && puedeReprogramarHorario(h);
+            const llegaTarde = !!h && faltaMenosDeUnaHora(h);
+            const sePuedeReprogramar = !!h && puedeReprogramarHorario(h) && !llegaTarde;
             const fila = (dot, label, detalle, pctClase, pct) => `
                 <div class="cancel-tyc-row">
                     <span class="cancel-tyc-dot ${dot}"></span>
@@ -3283,7 +3284,7 @@ ${textoFechas}`
                 <div class="cancel-tyc-list">
                     ${fila('ok', 'Dos días antes o más', 'Respecto al día de la clase', 'ok', 'Sin costo')}
                     ${fila('mid', 'El día anterior', 'No importa a qué día la muevas', 'mid', '25% del precio')}
-                    ${fila('full', 'El mismo día', 'De la clase', 'mid', '50% del precio')}
+                    ${fila('full', 'El mismo día', 'Hasta una hora antes de la clase', 'mid', '50% del precio')}
                 </div>` : '';
             const htmlCancel = `
                 <p class="cancel-reprog-titulo">❌ Cancelar</p>
@@ -3292,7 +3293,7 @@ ${textoFechas}`
                     ${fila('mid', 'El día anterior', 'A la clase', 'mid', '50% del precio')}
                     ${fila('full', 'El mismo día', 'De la clase', 'full', '100% del precio')}
                 </div>
-                ${sePuedeReprogramar ? '' : '<p class="cancel-reprog-nota">Esta clase no se puede reprogramar desde acá.</p>'}`;
+                ${sePuedeReprogramar ? '' : `<p class="cancel-reprog-nota">${llegaTarde ? MSG_REPROGRAMAR_TARDE : 'Esta clase no se puede reprogramar desde acá.'}</p>`}`;
             const r = await Swal.fire({
                 title: '¿Qué querés hacer?',
                 html: htmlReprog + htmlCancel,
@@ -3328,6 +3329,26 @@ ${textoFechas}`
             if (pct === 50) return 'Como la clase es <b>hoy</b>, reprogramar tiene un costo del <b>50% del valor de la clase</b>.';
             if (pct === 25) return 'Como la clase es <b>mañana</b>, reprogramar tiene un costo del <b>25% del valor de la clase</b>.';
             return 'Como faltan dos días o más, reprogramar es <b>sin costo</b>.';
+        }
+
+        const MSG_REPROGRAMAR_TARDE = 'Falta menos de una hora para la clase: ya no se puede reprogramar, solo cancelar.';
+
+        // Misma regla que el servidor: se puede reprogramar hasta una hora antes de
+        // que empiece la clase (hora de Argentina). El admin no tiene ese límite.
+        function faltaMenosDeUnaHora(h) {
+            if (isAdmin || !h.fechaISO) return false;
+            // La clase puede venir partida en varias filas (pack y debe): cuenta la primera hora.
+            const horas = (Alumno.horarios || [])
+                .filter(x => x && typeof x === 'object' && codigoHorarioReserva(x) === codigoHorarioReserva(h) && x.fechaISO === h.fechaISO)
+                .flatMap(x => Array.isArray(x.celdas) ? x.celdas : [])
+                .map(c => parseInt(String(c).slice(1), 10) + 5) // inversa de slotACelda
+                .filter(Number.isFinite);
+            if (!horas.length) return false;
+            const hora = Math.min(...horas);
+            const inicio = new Date(`${h.fechaISO}T${String(hora).padStart(2, '0')}:${hora === 8 ? '15' : '00'}:00-03:00`);
+            const ahora = new Date();
+            ahora.setSeconds(0, 0);
+            return inicio - ahora < 60 * 60 * 1000;
         }
 
         function puedeReprogramarHorario(h) {
@@ -3371,6 +3392,9 @@ ${textoFechas}`
             const h = (Alumno.horarios || []).find(x => x && typeof x === 'object' && String(x.id) === String(idReserva));
             if (!h || !puedeReprogramarHorario(h)) {
                 return Swal.fire({ icon: 'warning', title: 'No se puede reprogramar', text: 'Esta clase no se puede reprogramar desde acá.', background: '#1a1a1a', color: '#fff' });
+            }
+            if (faltaMenosDeUnaHora(h)) {
+                return Swal.fire({ icon: 'warning', title: 'No se puede reprogramar', text: MSG_REPROGRAMAR_TARDE, background: '#1a1a1a', color: '#fff' });
             }
             // La clase entera de ese día (puede venir partida en una fila de pack y otra en debe).
             const filasDelDia = (Alumno.horarios || []).filter(x => x && typeof x === 'object'
