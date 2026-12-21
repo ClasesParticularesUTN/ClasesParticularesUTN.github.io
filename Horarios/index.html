@@ -1966,7 +1966,10 @@
         }
 
         function logout() {
+            // El aviso de cambios ya visto se conserva para no repetirlo en cada login.
+            const avisosVistos = Object.keys(localStorage).filter(k => k.startsWith(AVISO_CAMBIOS_PREFIJO));
             localStorage.clear();
+            avisosVistos.forEach(k => localStorage.setItem(k, '1'));
             sessionStorage.clear();
             window.location.href = './Login/Login.html';
         }
@@ -2146,7 +2149,60 @@
             overlay.addEventListener('click', (ev) => { if (ev.target === overlay) cerrar(); });
         }
 
+        // Aviso de los cambios de reglas (diciembre 2026) para las cuentas creadas
+        // antes del 22/12/2026. Se muestra una sola vez por cuenta y navegador, la
+        // primera vez que el alumno va a reservar.
+        const AVISO_CAMBIOS_PREFIJO = 'avisoCambiosReglas2026-12:';
+        const AVISO_CAMBIOS_FECHA_LIMITE = new Date('2026-12-22T00:00:00-03:00');
+
+        function claveAvisoCambios() {
+            return AVISO_CAMBIOS_PREFIJO + String(Alumno?.correoElectronico || '').trim().toLowerCase();
+        }
+
+        function debeVerAvisoCambios() {
+            if (isAdmin || !Alumno?.correoElectronico || !Alumno.fechaRegistro) return false;
+            const registro = new Date(Alumno.fechaRegistro);
+            if (isNaN(registro) || registro >= AVISO_CAMBIOS_FECHA_LIMITE) return false;
+            try { return localStorage.getItem(claveAvisoCambios()) !== '1'; } catch (e) { return false; }
+        }
+
+        async function mostrarAvisoCambiosSiCorresponde() {
+            if (!debeVerAvisoCambios()) return;
+            const fila = (dot, label, detalle, pct) => `
+                <div class="cancel-tyc-row">
+                    <span class="cancel-tyc-dot ${dot}"></span>
+                    <span class="cancel-tyc-label">${label}<small>${detalle}</small></span>
+                    <span class="cancel-tyc-pct ${dot}">${pct}</span>
+                </div>`;
+            const r = await Swal.fire({
+                title: 'Hay cambios en las reservas',
+                html: `
+                    <p class="cancel-reprog-titulo">🔁 Nuevo: reprogramar una clase</p>
+                    <p class="cancel-reprog-nota">Desde el menú de usuario, con el botón <b>Cancelar / Reprogramar</b>, podés mover una clase a otro horario de la misma semana.</p>
+                    <div class="cancel-tyc-list" style="margin-top:8px;">
+                        ${fila('ok', 'Dos días antes o más', 'Respecto al día de la clase', 'Sin costo')}
+                        ${fila('mid', 'El día anterior', 'No importa a qué día la muevas', '25% del precio')}
+                        ${fila('mid', 'El mismo día', 'De la clase', '50% del precio')}
+                    </div>
+                    <p class="cancel-reprog-titulo">❌ Nuevas reglas para cancelar</p>
+                    <div class="cancel-tyc-list">
+                        ${fila('ok', 'Dos días antes o más', 'O dentro de las 2 horas de haber reservado (antes eran 12)', 'Sin costo')}
+                        ${fila('mid', 'El día anterior', 'A la clase', '50% del precio')}
+                        ${fila('full', 'El mismo día', 'De la clase', '100% del precio')}
+                    </div>`,
+                confirmButtonText: 'Entendido, continuar',
+                confirmButtonColor: '#f3a661',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                background: '#151517',
+                color: '#fff'
+            });
+            if (!r.isConfirmed) return;
+            try { localStorage.setItem(claveAvisoCambios(), '1'); } catch (e) { console.warn('No se pudo guardar el aviso de cambios:', e); }
+        }
+
         async function gestionarReserva() {
+            await mostrarAvisoCambiosSiCorresponde();
             const horarios18Sin17 = diasConHorario18Sin17(selectedSlots);
             if (horarios18Sin17.length > 0) {
                 return Swal.fire({
