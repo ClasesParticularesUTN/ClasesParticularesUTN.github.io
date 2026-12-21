@@ -283,17 +283,9 @@
             outline: none; color: var(--danger);
             box-shadow: 0 0 0 2px rgba(255, 95, 95, 0.35); border-radius: 4px;
         }
-        .horario-item-acciones { display: flex; gap: 14px; align-self: flex-start; flex-wrap: wrap; }
-        .horario-item-acciones button { white-space: nowrap; }
-        .horario-item-reprog {
-            margin: 0; padding: 4px 0;
-            border: none; background: none; cursor: pointer;
-            font-family: inherit; font-size: 0.68rem; font-weight: 600;
-            letter-spacing: 0.04em; text-transform: uppercase;
-            color: rgba(255, 255, 255, 0.38);
-            transition: color 0.2s;
-        }
-        .horario-item-reprog:hover, .horario-item-reprog:focus-visible { color: var(--primary); outline: none; }
+        .cancel-reprog-titulo { margin: 14px 0 8px; font-size: 0.9rem; font-weight: 700; text-align: left; color: #fff; }
+        .cancel-reprog-titulo:first-child { margin-top: 0; }
+        .cancel-reprog-nota { margin: 6px 0 0; font-size: 0.72rem; text-align: left; color: rgba(255, 255, 255, 0.5); }
         .slot.reprog-origen { background: rgba(243, 166, 97, 0.12); outline: 1.5px dashed var(--primary); outline-offset: -3px; cursor: not-allowed; }
         .slot.reprog-origen::after { content: "\f0e2"; font-family: "Font Awesome 6 Free"; font-weight: 900; font-size: 0.7rem; color: var(--primary); }
         .reprog-banner {
@@ -892,8 +884,20 @@
                     <p class="terms-intro">Podés cancelar desde el <strong>menú de usuario</strong> (tocá el ícono de perfil arriba a la derecha y revisá tus horarios reservados).</p>
                     <ul class="terms-list">
                         <li><strong>Dos días antes o más</strong> (respecto al día de la clase) → <strong>sin costo</strong> (no se cobra interés ni recargo).</li>
-                        <li><strong>El día anterior</strong> a la clase → se cobra el <strong>25&nbsp;%</strong> si reprogramás para otra fecha de la misma semana calendario (de lunes a domingo), o el <strong>50&nbsp;%</strong> si no reprogramás dentro de esa semana.</li>
+                        <li><strong>Dentro de las 2 horas</strong> de haber hecho la reserva → <strong>sin costo</strong>, sin importar cuándo sea la clase.</li>
+                        <li><strong>El día anterior</strong> a la clase → se cobra el <strong>50&nbsp;%</strong>.</li>
                         <li><strong>El mismo día</strong> de la clase → se cobra la <strong>tarifa completa</strong> (100&nbsp;%).</li>
+                    </ul>
+                </section>
+
+                <section class="terms-section">
+                    <h3>Reprogramaciones</h3>
+                    <p class="terms-intro">Podés mover una clase a otro horario de la <strong>misma semana</strong> (de lunes a domingo) con el botón <strong>Cancelar / Reprogramar</strong> del menú de usuario.</p>
+                    <ul class="terms-list">
+                        <li><strong>Dos días antes o más</strong> (respecto al día de la clase) → <strong>sin costo</strong>.</li>
+                        <li><strong>El día anterior</strong> a la clase → se cobra el <strong>25&nbsp;%</strong>, sin importar a qué día la muevas.</li>
+                        <li><strong>El mismo día</strong> de la clase → se cobra el <strong>50&nbsp;%</strong>.</li>
+                        <li>Si la clase estaba pendiente de pago, el recargo se suma a su precio. Si ya estaba paga o cubierta con tu pack, el recargo queda como un cargo aparte pendiente de pago.</li>
                     </ul>
                 </section>
 
@@ -1467,49 +1471,10 @@
                     color: '#fff'
                 });
             }
-            const decisionReprogramacion = await Swal.fire({
-                title: '¿Vas a reprogramar esta clase?',
-                text: '¿La nueva fecha será durante esta misma semana calendario (de lunes a domingo)?',
-                icon: 'question',
-                showDenyButton: true,
-                showCancelButton: true,
-                confirmButtonText: 'Sí, dentro de esta semana',
-                denyButtonText: 'No, cancelar igual',
-                cancelButtonText: 'Volver',
-                confirmButtonColor: '#f3a661',
-                denyButtonColor: '#555',
-                background: '#151517',
-                color: '#fff'
-            });
-            if (decisionReprogramacion.isDismissed) return;
-            const reprogramaMismaSemana = decisionReprogramacion.isConfirmed;
             const { isConfirmed, value: razonCancelacion } = await Swal.fire({
                 title: '¿Cancelar esta clase?',
                 html: `
-                    <p style="text-align: center;" class="cancel-tyc-intro">Recordá los términos y condiciones de cancelación antes de confirmar:</p>
-                    <p style="text-align: center;">${reprogramaMismaSemana ? 'Indicás que vas a reprogramar dentro de esta semana.' : 'Indicás que no vas a reprogramar dentro de esta semana.'}</p>
-                    <div class="cancel-tyc-list">
-                        <div class="cancel-tyc-row">
-                            <span class="cancel-tyc-dot ok"></span>
-                            <span class="cancel-tyc-label">Dos días antes o más<small>Respecto al día de la clase</small></span>
-                            <span class="cancel-tyc-pct ok">Sin costo</span>
-                        </div>
-                        <div class="cancel-tyc-row">
-                            <span class="cancel-tyc-dot mid"></span>
-                            <span class="cancel-tyc-label">El día anterior<small>Si reprogramás dentro de esta semana (lunes a domingo)</small></span>
-                            <span class="cancel-tyc-pct mid">25% del precio</span>
-                        </div>
-                        <div class="cancel-tyc-row">
-                            <span class="cancel-tyc-dot mid"></span>
-                            <span class="cancel-tyc-label">El día anterior<small>Si no reprogramás dentro de esta semana</small></span>
-                            <span class="cancel-tyc-pct mid">50% del precio</span>
-                        </div>
-                        <div class="cancel-tyc-row">
-                            <span class="cancel-tyc-dot full"></span>
-                            <span class="cancel-tyc-label">El mismo día<small>De la clase</small></span>
-                            <span class="cancel-tyc-pct full">100% del precio</span>
-                        </div>
-                    </div>
+                    <p style="text-align: center;" class="cancel-tyc-intro">Se aplican las reglas de cancelación que viste en el paso anterior.</p>
                 `,
                 input: 'textarea',
                 inputLabel: '¿Por qué cancelás la clase?',
@@ -1536,7 +1501,7 @@
             document.getElementById('loader-overlay').style.display = 'flex';
             document.getElementById('loader-text').textContent = 'Cancelando clase...';
             try {
-                const url = `${URLUsuarios}?funcion=cancelarReserva&correo=${encodeURIComponent(Alumno.correoElectronico)}&codigo=${encodeURIComponent(codigo)}&admin=${isAdmin}&reprogramaMismaSemana=${reprogramaMismaSemana}`;
+                const url = `${URLUsuarios}?funcion=cancelarReserva&correo=${encodeURIComponent(Alumno.correoElectronico)}&codigo=${encodeURIComponent(codigo)}&admin=${isAdmin}`;
                 const res = await fetchConReintentos(url);
                 const text = await res.text();
                 let data = {};
@@ -1941,10 +1906,7 @@
                         ? `<span class="horario-item-horas">${cantHoras} ${cantHoras === 1 ? 'hora' : 'horas'}</span>`
                         : '';
                     const btnCancel = cod
-                        ? `<button type="button" class="horario-item-cancel" data-codigo="${escapeAttr(cod)}" title="Cancelar esta reserva">Cancelar reserva</button>`
-                        : '';
-                    const btnReprog = cod && puedeReprogramarHorario(h)
-                        ? `<button type="button" class="horario-item-reprog" data-id="${escapeAttr(h.id)}" title="Mover esta clase a otro horario de la misma semana">Reprogramar</button>`
+                        ? `<button type="button" class="horario-item-cancel" data-codigo="${escapeAttr(cod)}" data-id="${escapeAttr(h && h.id != null ? h.id : '')}" title="Cancelar o reprogramar esta reserva">Cancelar / Reprogramar</button>`
                         : '';
                     return `<div class="horario-item">
                         <div class="horario-item-icon" aria-hidden="true"><i class="fa-regular fa-calendar-check"></i></div>
@@ -1953,7 +1915,7 @@
                                 <p class="horario-item-fecha">${texto}</p>
                                 ${textoHoras}
                             </div>
-                            <div class="horario-item-acciones">${btnReprog}${btnCancel}</div>
+                            ${btnCancel}
                         </div>
                     </div>`;
                 }).join('')
@@ -3200,19 +3162,12 @@ ${textoFechas}`
         })();
 
         document.getElementById('sb-lista-horarios').addEventListener('click', (e) => {
-            const btnReprog = e.target.closest('.horario-item-reprog');
-            if (btnReprog) {
-                e.preventDefault();
-                e.stopPropagation();
-                iniciarReprogramacion(btnReprog.getAttribute('data-id'));
-                return;
-            }
             const btn = e.target.closest('.horario-item-cancel');
             if (!btn) return;
             e.preventDefault();
             e.stopPropagation();
             const codigo = btn.getAttribute('data-codigo');
-            if (codigo) cancelarClase(codigo);
+            if (codigo) elegirCancelarOReprogramar(codigo, btn.getAttribute('data-id'));
         });
 
         (function initDetalleDeudaSidebar() {
@@ -3231,7 +3186,7 @@ ${textoFechas}`
         // Al tocar "Reprogramar" en "Mis Horarios", la grilla pasa a un modo
         // especial: queda fija en la semana de la clase, se marcan las celdas
         // originales y el alumno elige la MISMA cantidad de horas, todas en un
-        // mismo día. Al confirmar: se calcula el costo (25%) en el servidor,
+        // mismo día. Al confirmar: se calcula el costo (25% o 50%) en el servidor,
         // se toma el horario nuevo en la planilla de Horarios y el servidor
         // reemplaza la reserva vieja por la nueva.
         let modoReprogramacion = null;
@@ -3252,6 +3207,71 @@ ${textoFechas}`
             const dias = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
             const hora = horas[0] === '08:15' ? '8:15' : `${parseInt(horas[0], 10)}:00`;
             return `${dias[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1} ${hora} (${slots.length} ${slots.length === 1 ? 'hora' : 'horas'})`;
+        }
+
+        // Botón único "Cancelar / Reprogramar": muestra las reglas de las dos
+        // opciones y deja elegir. Reprogramar solo aparece si la clase se puede mover.
+        async function elegirCancelarOReprogramar(codigo, idReserva) {
+            const h = idReserva
+                ? (Alumno.horarios || []).find(x => x && typeof x === 'object' && String(x.id) === String(idReserva))
+                : null;
+            const sePuedeReprogramar = !!h && puedeReprogramarHorario(h);
+            const fila = (dot, label, detalle, pctClase, pct) => `
+                <div class="cancel-tyc-row">
+                    <span class="cancel-tyc-dot ${dot}"></span>
+                    <span class="cancel-tyc-label">${label}<small>${detalle}</small></span>
+                    <span class="cancel-tyc-pct ${pctClase}">${pct}</span>
+                </div>`;
+            const htmlReprog = sePuedeReprogramar ? `
+                <p class="cancel-reprog-titulo">🔁 Reprogramar <small style="font-weight:400; color:rgba(255,255,255,0.55);">(a otro horario de la misma semana)</small></p>
+                <div class="cancel-tyc-list">
+                    ${fila('ok', 'Dos días antes o más', 'Respecto al día de la clase', 'ok', 'Sin costo')}
+                    ${fila('mid', 'El día anterior', 'No importa a qué día la muevas', 'mid', '25% del precio')}
+                    ${fila('full', 'El mismo día', 'De la clase', 'mid', '50% del precio')}
+                </div>` : '';
+            const htmlCancel = `
+                <p class="cancel-reprog-titulo">❌ Cancelar</p>
+                <div class="cancel-tyc-list">
+                    ${fila('ok', 'Dos días antes o más', 'O dentro de las 2 horas de haber reservado', 'ok', 'Sin costo')}
+                    ${fila('mid', 'El día anterior', 'A la clase', 'mid', '50% del precio')}
+                    ${fila('full', 'El mismo día', 'De la clase', 'full', '100% del precio')}
+                </div>
+                ${sePuedeReprogramar ? '' : '<p class="cancel-reprog-nota">Esta clase no se puede reprogramar desde acá.</p>'}`;
+            const r = await Swal.fire({
+                title: '¿Qué querés hacer?',
+                html: htmlReprog + htmlCancel,
+                showConfirmButton: sePuedeReprogramar,
+                showDenyButton: true,
+                showCancelButton: true,
+                confirmButtonText: 'Reprogramar',
+                denyButtonText: 'Cancelar clase',
+                cancelButtonText: 'Volver',
+                confirmButtonColor: '#f3a661',
+                denyButtonColor: '#ff5f5f',
+                cancelButtonColor: '#555',
+                background: '#151517',
+                color: '#fff'
+            });
+            if (r.isConfirmed && sePuedeReprogramar) return iniciarReprogramacion(h.id);
+            if (r.isDenied) return cancelarClase(codigo);
+        }
+
+        // Mismas reglas que el servidor: mismo día 50%, día anterior 25%, antes sin costo.
+        function porcentajeReprogramacionFront(fechaISO) {
+            const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+            const dia = new Date(fechaISO + 'T00:00:00');
+            const dias = Math.round((dia - hoy) / (24 * 60 * 60 * 1000));
+            if (dias <= 0) return 50;
+            if (dias === 1) return 25;
+            return 0;
+        }
+
+        function textoCostoReprogramacion(fechaISO) {
+            if (isAdmin) return 'Como administrador, la reprogramación es <b>sin costo</b>.';
+            const pct = porcentajeReprogramacionFront(fechaISO);
+            if (pct === 50) return 'Como la clase es <b>hoy</b>, reprogramar tiene un costo del <b>50% del valor de la clase</b>.';
+            if (pct === 25) return 'Como la clase es <b>mañana</b>, reprogramar tiene un costo del <b>25% del valor de la clase</b>.';
+            return 'Como faltan dos días o más, reprogramar es <b>sin costo</b>.';
         }
 
         function puedeReprogramarHorario(h) {
@@ -3316,7 +3336,7 @@ ${textoFechas}`
                 title: 'Reprogramar clase',
                 html: `<p style="margin:0 0 10px;">Vas a mover <b>${escapeAttr(textoOriginal)}</b>.</p>
                     <p style="margin:0 0 10px;">Elegí en la grilla <b>${horas} ${horas === 1 ? 'hora' : 'horas'}</b> en un mismo día, entre el <b>lunes ${fmt(lunes)}</b> y el <b>domingo ${fmt(domingo)}</b>.</p>
-                    <p style="margin:0;">Reprogramar tiene un costo del <b>25% del valor de la clase</b>.</p>`,
+                    <p style="margin:0;">${textoCostoReprogramacion(h.fechaISO)}</p>`,
                 showCancelButton: true,
                 confirmButtonText: 'Elegir horario nuevo',
                 cancelButtonText: 'Volver',
@@ -3424,9 +3444,9 @@ ${textoFechas}`
                 if (recargo <= 0) {
                     detalleCosto = 'Sin costo.';
                 } else if (Number(previa.recargoAparte) > 0) {
-                    detalleCosto = `Como esta clase ya estaba paga o cubierta con tu pack, se agrega un cargo aparte de <b>${formatearMontoDeuda(recargo)}</b> (25% de la clase), que queda pendiente de pago.`;
+                    detalleCosto = `Como esta clase ya estaba paga o cubierta con tu pack, se agrega un cargo aparte de <b>${formatearMontoDeuda(recargo)}</b> (${previa.porcentaje}% de la clase), que queda pendiente de pago.`;
                 } else {
-                    detalleCosto = `Se suman <b>${formatearMontoDeuda(recargo)}</b> (25%) al precio de la clase, que sigue pendiente de pago.`;
+                    detalleCosto = `Se suman <b>${formatearMontoDeuda(recargo)}</b> (${previa.porcentaje}%) al precio de la clase, que sigue pendiente de pago.`;
                 }
                 const { isConfirmed } = await Swal.fire({
                     icon: 'question',
@@ -3434,7 +3454,7 @@ ${textoFechas}`
                     html: `<p style="margin:0 0 6px;">❌ <b>Antes:</b> ${escapeAttr(previa.fechaAnterior || m.texto)}</p>
                         <p style="margin:0 0 12px;">✅ <b>Ahora:</b> ${escapeAttr(previa.fechaNueva || textoSlotsReprogramacion(selectedSlots))}</p>
                         <p style="margin:0;">💰 ${detalleCosto}</p>
-                        ${previa.esGrupal ? '<p style="margin:12px 0 0;">👥 Es una clase grupal: se reprograma para todo el grupo y a cada integrante se le cobra su 25%.</p>' : ''}`,
+                        ${previa.esGrupal ? `<p style="margin:12px 0 0;">👥 Es una clase grupal: se reprograma para todo el grupo${recargo > 0 ? ` y a cada integrante se le cobra su ${previa.porcentaje}%` : ''}.</p>` : ''}`,
                     showCancelButton: true,
                     confirmButtonText: 'Sí, reprogramar',
                     cancelButtonText: 'Volver',
@@ -3473,7 +3493,7 @@ ${textoFechas}`
                     return;
                 }
 
-                void enviarNotificacionReprogramacion(Alumno.nombre, Alumno.telefono, data.fechaAnterior || m.texto, data.fechaNueva || textoSlotsReprogramacion(selectedSlots), Number(data.recargo) || 0);
+                void enviarNotificacionReprogramacion(Alumno.nombre, Alumno.telefono, data.fechaAnterior || m.texto, data.fechaNueva || textoSlotsReprogramacion(selectedSlots), Number(data.recargo) || 0, data.porcentaje);
 
                 await Swal.fire({
                     icon: 'success',
@@ -3490,7 +3510,7 @@ ${textoFechas}`
             }
         }
 
-        function enviarNotificacionReprogramacion(nombre, telefono, textoAnterior, textoNuevo, recargo) {
+        function enviarNotificacionReprogramacion(nombre, telefono, textoAnterior, textoNuevo, recargo, porcentaje) {
             const partes = [
                 `🎓 *Clases Particulares UTN*
 ~----------------------------------------~
@@ -3501,7 +3521,7 @@ Tu clase fue *reprogramada*:
 ❌ *Antes:* ${textoAnterior}
 ✅ *Ahora:* ${textoNuevo}`
             ];
-            if (recargo > 0) partes.push(`💰 *Costo de reprogramación (25%):* ${formatearMontoDeuda(recargo)}`);
+            if (recargo > 0) partes.push(`💰 *Costo de reprogramación (${porcentaje}%):* ${formatearMontoDeuda(recargo)}`);
             partes.push('¡Nos vemos en clase! 💻🚀');
             return enviarMensajeWhatsApp(telefono, partes.join('\n\n'), 'el aviso de reprogramación');
         }
