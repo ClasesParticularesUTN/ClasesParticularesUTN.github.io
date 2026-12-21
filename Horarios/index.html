@@ -897,7 +897,6 @@
                         <li><strong>Dos días antes o más</strong> (respecto al día de la clase) → <strong>sin costo</strong>.</li>
                         <li><strong>El día anterior</strong> a la clase → se cobra el <strong>25&nbsp;%</strong>, sin importar a qué día la muevas.</li>
                         <li><strong>El mismo día</strong> de la clase → se cobra el <strong>50&nbsp;%</strong>, y solo se puede hasta <strong>una hora antes</strong> de que empiece.</li>
-                        <li>Si la clase estaba pendiente de pago, el recargo se suma a su precio. Si ya estaba paga o cubierta con tu pack, el recargo queda como un cargo aparte pendiente de pago.</li>
                     </ul>
                 </section>
 
@@ -1460,6 +1459,20 @@
         document.addEventListener('DOMContentLoaded', abrirConsultaDesdeHash);
         window.addEventListener('hashchange', abrirConsultaDesdeHash);
 
+        // Cupón de compensación (solo en modo admin): texto libre y opcional que se
+        // agrega al WhatsApp. No se valida ni se guarda en la base.
+        function htmlCampoCupon() {
+            return isAdmin
+                ? `<input type="text" id="swal-cupon-compensacion" class="swal2-input" maxlength="40" autocomplete="off" placeholder="Cupón de compensación (opcional)" aria-label="Cupón de compensación (opcional)" style="width:100%; margin:14px 0 0; box-sizing:border-box; font-size:0.95rem;">`
+                : '';
+        }
+
+        function leerCampoCupon() {
+            if (!isAdmin) return '';
+            const campo = document.getElementById('swal-cupon-compensacion');
+            return campo ? campo.value.replace(/\s+/g, ' ').trim().slice(0, 40) : '';
+        }
+
         async function cancelarClase(codigo) {
             if (cancelacionEnCurso) return;
             if (!Alumno || !Alumno.correoElectronico || !codigo) {
@@ -1471,10 +1484,12 @@
                     color: '#fff'
                 });
             }
+            let cupon = '';
             const { isConfirmed, value: razonCancelacion } = await Swal.fire({
                 title: '¿Cancelar esta clase?',
                 html: `
                     <p style="text-align: center;" class="cancel-tyc-intro">Se aplican las reglas de cancelación que viste en el paso anterior.</p>
+                    ${htmlCampoCupon()}
                 `,
                 input: 'textarea',
                 inputLabel: '¿Por qué cancelás la clase?',
@@ -1486,6 +1501,7 @@
                 inputValidator: (value) => {
                     if (!value || !value.trim()) return 'Es necesario indicar una razón.';
                 },
+                preConfirm: (value) => { cupon = leerCampoCupon(); return value; },
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonText: 'Sí, cancelar',
@@ -1564,7 +1580,7 @@
                     avisarPorWhatsapp = decisionWhatsapp.isConfirmed;
                 }
                 if (avisarPorWhatsapp) {
-                    void enviarNotificacionCancelacion(Alumno.nombre, Alumno.telefono, textoHorarioReserva(reservaCancelada), razonCancelacion.trim(), data.costoCancelacion);
+                    void enviarNotificacionCancelacion(Alumno.nombre, Alumno.telefono, textoHorarioReserva(reservaCancelada), razonCancelacion.trim(), data.costoCancelacion, cupon);
                 }
                 document.getElementById('loader-overlay').style.display = 'none';
                 const htmlCancelacion = data.mensaje
@@ -3528,13 +3544,16 @@ ${textoFechas}`
                 } else {
                     detalleCosto = `Se suman <b>${formatearMontoDeuda(recargo)}</b> (${previa.porcentaje}%) al precio de la clase, que sigue pendiente de pago.`;
                 }
+                let cupon = '';
                 const { isConfirmed } = await Swal.fire({
                     icon: 'question',
                     title: '¿Confirmás la reprogramación?',
                     html: `<p style="margin:0 0 6px;">❌ <b>Antes:</b> ${escapeAttr(previa.fechaAnterior || m.texto)}</p>
                         <p style="margin:0 0 12px;">✅ <b>Ahora:</b> ${escapeAttr(previa.fechaNueva || textoSlotsReprogramacion(selectedSlots))}</p>
                         <p style="margin:0;">💰 ${detalleCosto}</p>
-                        ${previa.esGrupal ? `<p style="margin:12px 0 0;">👥 Es una clase grupal: se reprograma para todo el grupo${recargo > 0 ? ` y a cada integrante se le cobra su ${previa.porcentaje}%` : ''}.</p>` : ''}`,
+                        ${previa.esGrupal ? `<p style="margin:12px 0 0;">👥 Es una clase grupal: se reprograma para todo el grupo${recargo > 0 ? ` y a cada integrante se le cobra su ${previa.porcentaje}%` : ''}.</p>` : ''}
+                        ${htmlCampoCupon()}`,
+                    preConfirm: () => { cupon = leerCampoCupon(); return true; },
                     showCancelButton: true,
                     confirmButtonText: 'Sí, reprogramar',
                     cancelButtonText: 'Volver',
@@ -3560,7 +3579,7 @@ ${textoFechas}`
                 }
 
                 loaderText.textContent = 'Reprogramando clase...';
-                const data = await pedirReprogramacion({}, 'El horario nuevo se tomó, pero no se pudo mover tu clase.');
+                const data = await pedirReprogramacion(cupon ? { cupon } : {}, 'El horario nuevo se tomó, pero no se pudo mover tu clase.');
                 loader.style.display = 'none';
                 if (data.exito !== true) {
                     await Swal.fire({
@@ -3573,7 +3592,7 @@ ${textoFechas}`
                     return;
                 }
 
-                void enviarNotificacionReprogramacion(Alumno.nombre, Alumno.telefono, data.fechaAnterior || m.texto, data.fechaNueva || textoSlotsReprogramacion(selectedSlots), Number(data.recargo) || 0, data.porcentaje);
+                void enviarNotificacionReprogramacion(Alumno.nombre, Alumno.telefono, data.fechaAnterior || m.texto, data.fechaNueva || textoSlotsReprogramacion(selectedSlots), Number(data.recargo) || 0, data.porcentaje, cupon);
 
                 await Swal.fire({
                     icon: 'success',
@@ -3590,7 +3609,7 @@ ${textoFechas}`
             }
         }
 
-        function enviarNotificacionReprogramacion(nombre, telefono, textoAnterior, textoNuevo, recargo, porcentaje) {
+        function enviarNotificacionReprogramacion(nombre, telefono, textoAnterior, textoNuevo, recargo, porcentaje, cupon = '') {
             const partes = [
                 `🎓 *Clases Particulares UTN*
 ~----------------------------------------~
@@ -3602,6 +3621,7 @@ Tu clase fue *reprogramada*:
 ✅ *Ahora:* ${textoNuevo}`
             ];
             if (recargo > 0) partes.push(`💰 *Costo de reprogramación (${porcentaje}%):* ${formatearMontoDeuda(recargo)}`);
+            if (cupon) partes.push(`🎟️ *Cupón de compensación:* ${cupon}`);
             partes.push('¡Nos vemos en clase! 💻🚀');
             return enviarMensajeWhatsApp(telefono, partes.join('\n\n'), 'el aviso de reprogramación');
         }
@@ -3662,7 +3682,7 @@ ${fechaTexto}`
                 });
         }
 
-        function enviarNotificacionCancelacion(nombre, telefono, fechaTexto, razon, costoCancelacion) {
+        function enviarNotificacionCancelacion(nombre, telefono, fechaTexto, razon, costoCancelacion, cupon = '') {
             let telefonoLimpio = String(telefono).replace(/\D/g, '');
             if (!telefonoLimpio.startsWith('54')) {
                 telefonoLimpio = telefonoLimpio.startsWith('9') ? '54' + telefonoLimpio : '549' + telefonoLimpio;
@@ -3672,6 +3692,7 @@ ${fechaTexto}`
             const bloqueCostoCancelacion = Number.isFinite(montoCancelacion) && montoCancelacion !== 0
                 ? `\n\n💰 *Costo de cancelación:* ${formatearMontoDeuda(montoCancelacion)}`
                 : '';
+            const bloqueCupon = cupon ? `\n\n🎟️ *Cupón de compensación:* ${cupon}` : '';
             const mensaje = `🎓 *Clases Particulares UTN*
 ----------------------------------------
 Hola *${nombre}*.
@@ -3683,7 +3704,7 @@ ${fechaTexto || 'No disponible'}
 
 📝 *Motivo de cancelación:*
 ${razon}
-${bloqueCostoCancelacion}
+${bloqueCostoCancelacion}${bloqueCupon}
 
 Si querés reservar otro horario, podés hacerlo desde la sección de Horarios.`;
 
