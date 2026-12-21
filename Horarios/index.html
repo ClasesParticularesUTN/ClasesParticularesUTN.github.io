@@ -283,6 +283,31 @@
             outline: none; color: var(--danger);
             box-shadow: 0 0 0 2px rgba(255, 95, 95, 0.35); border-radius: 4px;
         }
+        .horario-item-acciones { display: flex; gap: 14px; align-self: flex-start; flex-wrap: wrap; }
+        .horario-item-acciones button { white-space: nowrap; }
+        .horario-item-reprog {
+            margin: 0; padding: 4px 0;
+            border: none; background: none; cursor: pointer;
+            font-family: inherit; font-size: 0.68rem; font-weight: 600;
+            letter-spacing: 0.04em; text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.38);
+            transition: color 0.2s;
+        }
+        .horario-item-reprog:hover, .horario-item-reprog:focus-visible { color: var(--primary); outline: none; }
+        .slot.reprog-origen { background: rgba(243, 166, 97, 0.12); outline: 1.5px dashed var(--primary); outline-offset: -3px; cursor: not-allowed; }
+        .slot.reprog-origen::after { content: "\f0e2"; font-family: "Font Awesome 6 Free"; font-weight: 900; font-size: 0.7rem; color: var(--primary); }
+        .reprog-banner {
+            display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+            margin-bottom: 8px; padding: 8px 12px; border-radius: 10px;
+            background: rgba(243, 166, 97, 0.15); border: 1px solid rgba(243, 166, 97, 0.45);
+            color: #fff; font-size: 0.75rem; text-align: center;
+        }
+        .reprog-banner[hidden] { display: none; }
+        .reprog-banner button {
+            border: none; border-radius: 6px; padding: 5px 10px; cursor: pointer;
+            background: #333; color: #fff; font-family: inherit; font-size: 0.7rem; font-weight: 600;
+        }
+        body.modo-reprogramar .week-selector { display: none; }
         .horario-item--empty {
             opacity: 0.75; align-items: center; gap: 10px;
         }
@@ -817,11 +842,15 @@
     </div>
 
     <div class="controls-overlay" id="controlsOverlay">
+        <div class="reprog-banner" id="reprog-banner" hidden>
+            <span id="reprog-banner-texto"></span>
+            <button type="button" onclick="salirReprogramacion()">Salir sin reprogramar</button>
+        </div>
         <div class="week-selector">
             <button class="btn-week active" id="btnW0" onclick="changeWeek(0)">ESTA SEMANA</button>
             <button class="btn-week" id="btnW1" onclick="changeWeek(1)">PRÓXIMA SEMANA</button>
         </div>
-        <button class="btn-reserve" id="btnConfirm" onclick="gestionarReserva()">Confirmar Reserva</button>
+        <button class="btn-reserve" id="btnConfirm" onclick="onClickConfirmar()">Confirmar Reserva</button>
     </div>
 
     <div id="terms-modal" class="terms-modal" aria-hidden="true" role="dialog" aria-labelledby="terms-modal-title">
@@ -1914,6 +1943,9 @@
                     const btnCancel = cod
                         ? `<button type="button" class="horario-item-cancel" data-codigo="${escapeAttr(cod)}" title="Cancelar esta reserva">Cancelar reserva</button>`
                         : '';
+                    const btnReprog = cod && puedeReprogramarHorario(h)
+                        ? `<button type="button" class="horario-item-reprog" data-id="${escapeAttr(h.id)}" title="Mover esta clase a otro horario de la misma semana">Reprogramar</button>`
+                        : '';
                     return `<div class="horario-item">
                         <div class="horario-item-icon" aria-hidden="true"><i class="fa-regular fa-calendar-check"></i></div>
                         <div class="horario-item-body">
@@ -1921,7 +1953,7 @@
                                 <p class="horario-item-fecha">${texto}</p>
                                 ${textoHoras}
                             </div>
-                            ${btnCancel}
+                            <div class="horario-item-acciones">${btnReprog}${btnCancel}</div>
                         </div>
                     </div>`;
                 }).join('')
@@ -2053,14 +2085,16 @@
                     const isMine = misCeldas.has(cellCode);
                     const nombreAlumno = alumnosPorCelda[cellCode];
                     const slot = document.createElement('div');
-                    slot.className = `slot ${isOccupied && !isMine ? 'occupied' : ''} ${isMine ? 'mine' : ''} ${selectedSlots.includes(fullId) ? 'selected' : ''} ${isAdmin && isOccupied && nombreAlumno ? 'has-student-name' : ''}`;
-                    if (isMine) slot.title = 'Ya tenés esta clase reservada';
+                    const isReprogOrigen = !!modoReprogramacion && isoDate === modoReprogramacion.fechaISO && modoReprogramacion.celdasOrigen.has(cellCode);
+                    slot.className = `slot ${isOccupied && !isMine ? 'occupied' : ''} ${isMine && !isReprogOrigen ? 'mine' : ''} ${isReprogOrigen ? 'reprog-origen' : ''} ${selectedSlots.includes(fullId) ? 'selected' : ''} ${isAdmin && isOccupied && nombreAlumno ? 'has-student-name' : ''}`;
+                    if (isMine) slot.title = isReprogOrigen ? 'Horario que estás reprogramando' : 'Ya tenés esta clase reservada';
                     if (isAdmin && isOccupied && nombreAlumno) {
                         slot.title = nombreAlumno;
                         slot.innerHTML = `<span class="admin-student-name">${nombreAlumno}</span>`;
                     }
                     
                     slot.onclick = () => {
+                        if (modoReprogramacion) return clickSlotReprogramacion({ slot, fullId, cellCode, isMine, isOccupied, slotTime, limit12, horaSlot });
                         if (isMine && !isAdmin) return Swal.fire({ icon: 'info', title: 'Ya es tu reserva', text: 'Esta clase ya está reservada por vos. Podés cancelarla desde tu perfil si lo necesitás.', background: '#1a1a1a', color: '#fff' });
                         if (isOccupied && !isAdmin) return Swal.fire({ icon: 'error', title: 'Turno Ocupado', text: 'Esta hora ya ha sido reservada.', background: '#1a1a1a', color: '#fff' });
                         if (!isAdmin && slotTime < limit12 && !tienePermiso('reservarSinAnticipacion12h', Alumno)) {
@@ -3067,11 +3101,11 @@ ${textoFechas}`
         }
 
         function changeWeek(off) {
+            // Al reprogramar, la grilla queda fija en la semana de la clase.
+            if (modoReprogramacion && off !== modoReprogramacion.semana) return;
             weekOffset = off;
             ocultarHintMoverBarra();
-            const btn = document.getElementById('btnConfirm');
-            btn.style.display = selectedSlots.length > 0 ? 'block' : 'none';
-            btn.innerText = `RESERVAR (${selectedSlots.length})`;
+            actualizarBotonConfirmar();
             document.querySelectorAll('.btn-week').forEach(btn => btn.classList.remove('active'));
             document.getElementById(off === 0 ? 'btnW0' : 'btnW1').classList.add('active');
             render();
@@ -3166,6 +3200,13 @@ ${textoFechas}`
         })();
 
         document.getElementById('sb-lista-horarios').addEventListener('click', (e) => {
+            const btnReprog = e.target.closest('.horario-item-reprog');
+            if (btnReprog) {
+                e.preventDefault();
+                e.stopPropagation();
+                iniciarReprogramacion(btnReprog.getAttribute('data-id'));
+                return;
+            }
             const btn = e.target.closest('.horario-item-cancel');
             if (!btn) return;
             e.preventDefault();
@@ -3185,6 +3226,285 @@ ${textoFechas}`
                 }
             });
         })();
+
+        // ─── Reprogramar una clase (dentro de su misma semana) ─────────────────
+        // Al tocar "Reprogramar" en "Mis Horarios", la grilla pasa a un modo
+        // especial: queda fija en la semana de la clase, se marcan las celdas
+        // originales y el alumno elige la MISMA cantidad de horas, todas en un
+        // mismo día. Al confirmar: se calcula el costo (25%) en el servidor,
+        // se toma el horario nuevo en la planilla de Horarios y el servidor
+        // reemplaza la reserva vieja por la nueva.
+        let modoReprogramacion = null;
+        let reprogramacionEnCurso = false;
+        const LETRAS_CELDAS = ['B', 'C', 'D', 'E', 'F', 'G', 'H'];
+
+        function slotACelda(slotId) {
+            const [fecha, hora] = slotId.split(' ');
+            const d = new Date(fecha + 'T00:00:00');
+            const idx = d.getDay() === 0 ? 6 : d.getDay() - 1;
+            return `${LETRAS_CELDAS[idx]}${parseInt(hora, 10) - 5}`;
+        }
+
+        function textoSlotsReprogramacion(slots) {
+            if (!slots.length) return '';
+            const horas = slots.map(s => s.split(' ')[1]).sort();
+            const d = new Date(fechaDeSlot(slots[0]) + 'T00:00:00');
+            const dias = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+            const hora = horas[0] === '08:15' ? '8:15' : `${parseInt(horas[0], 10)}:00`;
+            return `${dias[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1} ${hora} (${slots.length} ${slots.length === 1 ? 'hora' : 'horas'})`;
+        }
+
+        function puedeReprogramarHorario(h) {
+            if (!h || typeof h !== 'object' || h.id == null || !h.fechaISO) return false;
+            const semana = Number(h.semana);
+            return semana === 0 || semana === 1;
+        }
+
+        function actualizarBotonConfirmar() {
+            const btn = document.getElementById('btnConfirm');
+            if (modoReprogramacion) {
+                btn.style.display = 'block';
+                btn.innerText = `REPROGRAMAR (${selectedSlots.length}/${modoReprogramacion.horas})`;
+            } else {
+                btn.style.display = selectedSlots.length > 0 ? 'block' : 'none';
+                btn.innerText = `RESERVAR (${selectedSlots.length})`;
+            }
+        }
+
+        function onClickConfirmar() {
+            if (modoReprogramacion) return confirmarReprogramacion();
+            return gestionarReserva();
+        }
+
+        function mostrarBannerReprogramacion() {
+            const banner = document.getElementById('reprog-banner');
+            if (!banner) return;
+            if (!modoReprogramacion) {
+                banner.hidden = true;
+                document.body.classList.remove('modo-reprogramar');
+                return;
+            }
+            document.getElementById('reprog-banner-texto').textContent =
+                `Reprogramando: ${modoReprogramacion.texto}. Elegí ${modoReprogramacion.horas} ${modoReprogramacion.horas === 1 ? 'hora' : 'horas'} en un mismo día de esta semana.`;
+            banner.hidden = false;
+            document.body.classList.add('modo-reprogramar');
+        }
+
+        async function iniciarReprogramacion(idReserva) {
+            if (reprogramacionEnCurso) return;
+            const h = (Alumno.horarios || []).find(x => x && typeof x === 'object' && String(x.id) === String(idReserva));
+            if (!h || !puedeReprogramarHorario(h)) {
+                return Swal.fire({ icon: 'warning', title: 'No se puede reprogramar', text: 'Esta clase no se puede reprogramar desde acá.', background: '#1a1a1a', color: '#fff' });
+            }
+            // La clase entera de ese día (puede venir partida en una fila de pack y otra en debe).
+            const filasDelDia = (Alumno.horarios || []).filter(x => x && typeof x === 'object'
+                && codigoHorarioReserva(x) === codigoHorarioReserva(h) && x.fechaISO === h.fechaISO);
+            const celdasOrigen = new Set();
+            filasDelDia.forEach(x => (Array.isArray(x.celdas) ? x.celdas : []).forEach(c => celdasOrigen.add(String(c).toUpperCase())));
+            const horas = celdasOrigen.size;
+            if (!horas) return;
+
+            const lunes = new Date(h.fechaISO + 'T00:00:00');
+            lunes.setDate(lunes.getDate() - (lunes.getDay() === 0 ? 6 : lunes.getDay() - 1));
+            const domingo = new Date(lunes);
+            domingo.setDate(lunes.getDate() + 6);
+            const fmt = (d) => `${d.getDate()}/${d.getMonth() + 1}`;
+            const textoOriginal = textoHorarioReserva(h) + ` (${horas} ${horas === 1 ? 'hora' : 'horas'})`;
+
+            const { isConfirmed } = await Swal.fire({
+                icon: 'info',
+                title: 'Reprogramar clase',
+                html: `<p style="margin:0 0 10px;">Vas a mover <b>${escapeAttr(textoOriginal)}</b>.</p>
+                    <p style="margin:0 0 10px;">Elegí en la grilla <b>${horas} ${horas === 1 ? 'hora' : 'horas'}</b> en un mismo día, entre el <b>lunes ${fmt(lunes)}</b> y el <b>domingo ${fmt(domingo)}</b>.</p>
+                    <p style="margin:0;">Reprogramar tiene un costo del <b>25% del valor de la clase</b>.</p>`,
+                showCancelButton: true,
+                confirmButtonText: 'Elegir horario nuevo',
+                cancelButtonText: 'Volver',
+                confirmButtonColor: '#f3a661',
+                background: '#151517',
+                color: '#fff'
+            });
+            if (!isConfirmed) return;
+
+            modoReprogramacion = {
+                id: h.id,
+                codigo: codigoHorarioReserva(h),
+                fechaISO: h.fechaISO,
+                semana: Number(h.semana) || 0,
+                celdasOrigen,
+                horas,
+                texto: textoOriginal
+            };
+            selectedSlots = [];
+            document.getElementById('user-sidebar').classList.remove('active');
+            changeWeek(modoReprogramacion.semana);
+            mostrarBannerReprogramacion();
+        }
+
+        function salirReprogramacion() {
+            modoReprogramacion = null;
+            selectedSlots = [];
+            mostrarBannerReprogramacion();
+            actualizarBotonConfirmar();
+            render();
+        }
+
+        // Click en una celda mientras se está reprogramando.
+        function clickSlotReprogramacion({ slot, fullId, cellCode, isMine, isOccupied, slotTime, limit12, horaSlot }) {
+            const m = modoReprogramacion;
+            if (m.celdasOrigen.has(cellCode) && weekOffset === m.semana && fechaDeSlot(fullId) === m.fechaISO) {
+                return Swal.fire({ icon: 'info', title: 'Horario actual', text: 'Este es el horario que estás reprogramando. Elegí otro.', background: '#1a1a1a', color: '#fff' });
+            }
+            if (isMine && !isAdmin) return Swal.fire({ icon: 'info', title: 'Ya es tu reserva', text: 'Ya tenés otra clase reservada en este horario.', background: '#1a1a1a', color: '#fff' });
+            if (isOccupied && !isAdmin) return Swal.fire({ icon: 'error', title: 'Turno Ocupado', text: 'Esta hora ya ha sido reservada.', background: '#1a1a1a', color: '#fff' });
+            if (!isAdmin && slotTime < limit12 && !tienePermiso('reservarSinAnticipacion12h', Alumno)) {
+                return Swal.fire({ icon: 'info', title: 'Plazo de anticipación', html: 'Las reservas deben realizarse con un <b>mínimo de 12 horas de antelación</b>.', background: '#1a1a1a', color: '#fff' });
+            }
+            if (selectedSlots.includes(fullId)) {
+                selectedSlots = selectedSlots.filter(s => s !== fullId);
+                slot.classList.remove('selected');
+            } else {
+                if (selectedSlots.length > 0 && fechaDeSlot(selectedSlots[0]) !== fechaDeSlot(fullId)) {
+                    return Swal.fire({ icon: 'warning', title: 'Un solo día', text: 'El horario nuevo tiene que ser todo en un mismo día.', background: '#1a1a1a', color: '#fff' });
+                }
+                if (selectedSlots.length >= m.horas) {
+                    return Swal.fire({ icon: 'warning', title: 'Cantidad de horas', text: `Tu clase es de ${m.horas} ${m.horas === 1 ? 'hora' : 'horas'}. Destildá una celda para elegir otra.`, background: '#1a1a1a', color: '#fff' });
+                }
+                selectedSlots.push(fullId);
+                slot.classList.add('selected');
+                if (horaSlot === '08:15') {
+                    Swal.fire({ icon: 'info', title: 'Horario especial', text: 'Esta clase arranca 15 minutos desfasada y dura hasta las 9:15.', background: '#1a1a1a', color: '#fff' });
+                }
+            }
+            actualizarBotonConfirmar();
+        }
+
+        async function pedirReprogramacion(extra, mensajeError) {
+            const res = await fetchDirectoConReintento(URLUsuarios, {
+                method: 'POST',
+                body: JSON.stringify({
+                    funcion: 'reprogramarReserva',
+                    correo: Alumno.correoElectronico,
+                    contrasenia: Alumno.contrasenia,
+                    id: modoReprogramacion.id,
+                    numeroHoja: modoReprogramacion.semana,
+                    celdas: selectedSlots.map(slotACelda),
+                    ...extra
+                })
+            }, mensajeError, 20000);
+            let data = {};
+            try { data = await res.json(); } catch { data = {}; }
+            return data;
+        }
+
+        async function confirmarReprogramacion() {
+            const m = modoReprogramacion;
+            if (!m || reprogramacionEnCurso) return;
+            if (selectedSlots.length !== m.horas) {
+                return Swal.fire({ icon: 'warning', title: 'Faltan horas', text: `Elegí ${m.horas} ${m.horas === 1 ? 'hora' : 'horas'} para el horario nuevo.`, background: '#1a1a1a', color: '#fff' });
+            }
+            if (diasConHorario18Sin17(selectedSlots).length > 0) {
+                return Swal.fire({ icon: 'warning', title: 'Horario requerido', text: 'Toda reserva de las 18:00 debe estar acompañada por las 17:00 del mismo día.', background: '#1a1a1a', color: '#fff' });
+            }
+
+            reprogramacionEnCurso = true;
+            const loader = document.getElementById('loader-overlay');
+            const loaderText = document.getElementById('loader-text');
+            try {
+                loader.style.display = 'flex';
+                loaderText.textContent = 'Calculando costo...';
+                const previa = await pedirReprogramacion({ soloValidar: true }, 'No se pudo calcular el costo de la reprogramación.');
+                loader.style.display = 'none';
+                if (previa.exito !== true) {
+                    return Swal.fire({ icon: 'error', title: 'No se puede reprogramar', text: previa.mensaje || 'Intentá de nuevo más tarde.', background: '#1a1a1a', color: '#fff' });
+                }
+
+                const recargo = Number(previa.recargo) || 0;
+                let detalleCosto;
+                if (recargo <= 0) {
+                    detalleCosto = 'Sin costo.';
+                } else if (Number(previa.recargoAparte) > 0) {
+                    detalleCosto = `Como esta clase ya estaba paga o cubierta con tu pack, se agrega un cargo aparte de <b>${formatearMontoDeuda(recargo)}</b> (25% de la clase), que queda pendiente de pago.`;
+                } else {
+                    detalleCosto = `Se suman <b>${formatearMontoDeuda(recargo)}</b> (25%) al precio de la clase, que sigue pendiente de pago.`;
+                }
+                const { isConfirmed } = await Swal.fire({
+                    icon: 'question',
+                    title: '¿Confirmás la reprogramación?',
+                    html: `<p style="margin:0 0 6px;">❌ <b>Antes:</b> ${escapeAttr(previa.fechaAnterior || m.texto)}</p>
+                        <p style="margin:0 0 12px;">✅ <b>Ahora:</b> ${escapeAttr(previa.fechaNueva || textoSlotsReprogramacion(selectedSlots))}</p>
+                        <p style="margin:0;">💰 ${detalleCosto}</p>
+                        ${previa.esGrupal ? '<p style="margin:12px 0 0;">👥 Es una clase grupal: se reprograma para todo el grupo y a cada integrante se le cobra su 25%.</p>' : ''}`,
+                    showCancelButton: true,
+                    confirmButtonText: 'Sí, reprogramar',
+                    cancelButtonText: 'Volver',
+                    confirmButtonColor: '#f3a661',
+                    background: '#151517',
+                    color: '#fff'
+                });
+                if (!isConfirmed) return;
+
+                loader.style.display = 'flex';
+                loaderText.textContent = 'Reservando el horario nuevo...';
+                const celdas = selectedSlots.map(slotACelda);
+                const resHoja = await fetchDirectoConReintento(URLHorarios, {
+                    method: 'POST',
+                    body: JSON.stringify({ funcion: 'reservarHorario', celdas, numeroHoja: m.semana, nombre: Alumno.nombre, admin: isAdmin })
+                }, 'No se pudo verificar la disponibilidad del horario.', 20000);
+                const dataHoja = await resHoja.json().catch(() => ({}));
+                if (dataHoja && dataHoja.ok === false) {
+                    loader.style.display = 'none';
+                    await Swal.fire({ icon: 'warning', title: 'Horario no disponible', text: dataHoja.error || 'Alguna de las celdas ya fue reservada por otra persona. Elegí otro horario.', confirmButtonColor: '#f3a661' });
+                    location.reload();
+                    return;
+                }
+
+                loaderText.textContent = 'Reprogramando clase...';
+                const data = await pedirReprogramacion({}, 'El horario nuevo se tomó, pero no se pudo mover tu clase.');
+                loader.style.display = 'none';
+                if (data.exito !== true) {
+                    await Swal.fire({
+                        icon: 'warning',
+                        title: 'No se pudo reprogramar',
+                        html: `${escapeAttr(data.mensaje || 'Ocurrió un error.')}<br><br>Revisá <b>"Mis Horarios"</b>: si ya figura el horario nuevo, la reprogramación quedó hecha. Si no, escribinos para liberarte el horario.`,
+                        confirmButtonColor: '#f3a661'
+                    });
+                    location.reload();
+                    return;
+                }
+
+                void enviarNotificacionReprogramacion(Alumno.nombre, Alumno.telefono, data.fechaAnterior || m.texto, data.fechaNueva || textoSlotsReprogramacion(selectedSlots), Number(data.recargo) || 0);
+
+                await Swal.fire({
+                    icon: 'success',
+                    title: 'Clase reprogramada',
+                    html: `<p style="margin:0 0 8px;">Tu clase ahora es el <b>${escapeAttr(data.fechaNueva || '')}</b>.</p><p style="margin:0;">${escapeAttr(data.mensaje || '')}</p>`,
+                    confirmButtonColor: '#f3a661'
+                });
+                location.reload();
+            } catch (err) {
+                loader.style.display = 'none';
+                Swal.fire({ icon: 'error', title: 'Error de conexión', text: (err && err.message) || 'Intentá de nuevo.', background: '#1a1a1a', color: '#fff' });
+            } finally {
+                reprogramacionEnCurso = false;
+            }
+        }
+
+        function enviarNotificacionReprogramacion(nombre, telefono, textoAnterior, textoNuevo, recargo) {
+            const partes = [
+                `🎓 *Clases Particulares UTN*
+~----------------------------------------~
+¡Hola *${nombre}*! 👋
+
+Tu clase fue *reprogramada*:
+
+❌ *Antes:* ${textoAnterior}
+✅ *Ahora:* ${textoNuevo}`
+            ];
+            if (recargo > 0) partes.push(`💰 *Costo de reprogramación (25%):* ${formatearMontoDeuda(recargo)}`);
+            partes.push('¡Nos vemos en clase! 💻🚀');
+            return enviarMensajeWhatsApp(telefono, partes.join('\n\n'), 'el aviso de reprogramación');
+        }
 
         function enviarRecordatorioReserva(nombre, telefono, fechaTexto, materia, opciones = {}) {
     const { precioFinal = null, modalidad = null, etiquetaPrecio = 'Precio final', ubicacion = '', debe = null } = opciones;
@@ -3287,4 +3607,4 @@ Si querés reservar otro horario, podés hacerlo desde la sección de Horarios.`
 
     </script>
 </body>
-</html>
+</html>

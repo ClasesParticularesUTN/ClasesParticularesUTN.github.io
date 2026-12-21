@@ -1,0 +1,3290 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <link rel="icon" href="/favicon.ico" sizes="48x48">
+    <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg">
+    <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
+    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+
+    <script src="/JS/fetch-tracker.js?v=20261023-2"></script>
+    <script src="/JS/ping-usuarios.js" defer></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Reserva De Clase</title>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="../precios.js"></script>
+    <script src="./preciosActualizados.js"></script>
+    <script src="./personalizados.js"></script>
+    <script src="./Correossoloconsultas.js"></script>
+    <script src="../Pagos/cupones.js" charset="UTF-8"></script>
+    <!-- Sistema de permisos: orden importa, permisosMotor.js depende de los 3 anteriores -->
+    <script src="./Permisos/permisos.js"></script>
+    <script src="./Permisos/permisosPorCondicionPago.js"></script>
+    <script src="./Permisos/permisosPorCorreo.js"></script>
+    <script src="./Permisos/permisosMotor.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary: #f3a661;
+            --bg-dark: #0a0a0b;
+            --glass: rgba(20, 20, 22, 0.97);
+            --border: rgba(255, 255, 255, 0.08);
+            --available: rgba(243, 166, 97, 0.07);
+            --danger: #ff5f5f;
+            --mine: #5b9dff;
+            --mine-bg: rgba(91, 157, 255, 0.18);
+            --mine-border: rgba(91, 157, 255, 0.6);
+            --scrollbar-track: transparent;
+            --scrollbar-thumb: rgba(255, 255, 255, 0.14);
+            --scrollbar-thumb-hover: rgba(255, 255, 255, 0.26);
+            --scrollbar-size: 5px;
+        }
+
+        * {
+            scrollbar-width: thin;
+            scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+        }
+        *::-webkit-scrollbar {
+            width: var(--scrollbar-size);
+            height: var(--scrollbar-size);
+        }
+        *::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        *::-webkit-scrollbar-thumb {
+            background: var(--scrollbar-thumb);
+            border-radius: 999px;
+        }
+        *::-webkit-scrollbar-thumb:hover {
+            background: var(--scrollbar-thumb-hover);
+        }
+        *::-webkit-scrollbar-corner {
+            background: transparent;
+        }
+        .swal-modal-light .swal2-popup * {
+            scrollbar-color: rgba(0, 0, 0, 0.18) transparent;
+        }
+        .swal-modal-light .swal2-popup *::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.18);
+        }
+        .swal-modal-light .swal2-popup *::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .swal2-container { z-index: 10000 !important; }
+        .swal-modal-blur-backdrop {
+            backdrop-filter: blur(12px) !important;
+            -webkit-backdrop-filter: blur(12px) !important;
+            background: rgba(0, 0, 0, 0.35) !important;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-dark) url('./assets/fotos/fondo.avif') no-repeat center center fixed;
+            background-size: cover; color: #fff; overflow: hidden; height: 100vh;
+        }
+
+        .swal-modal-light .swal2-popup { background: #ffffff !important; color: #000000 !important; }
+        .swal-modal-light .swal2-title, .swal-modal-light .swal2-html-container { color: #000000 !important; }
+        .swal-modal-light .swal2-radio { color: #000000 !important; display: flex !important; flex-direction: column !important; align-items: flex-start !important; padding-left: 20% !important; }
+
+        .mod-selector { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin: 8px 0 4px; }
+        .mod-card {
+            flex: 1; min-width: 140px; max-width: 200px;
+            background: #f5f5f5; border: 2px solid #e0e0e0; border-radius: 14px;
+            padding: 18px 14px; cursor: pointer; transition: all 0.2s ease;
+            text-align: center; color: #333;
+        }
+        .mod-card:hover { border-color: var(--primary); background: rgba(243, 166, 97, 0.08); }
+        .mod-card.selected { border-color: var(--primary); background: rgba(243, 166, 97, 0.15); box-shadow: 0 0 0 1px var(--primary); }
+        .mod-card .mod-icon { font-size: 1.8rem; color: var(--primary); margin-bottom: 8px; }
+        .mod-card .mod-title { font-weight: 700; font-size: 0.95rem; margin-bottom: 4px; }
+        .mod-card .mod-desc { font-size: 0.75rem; color: #666; margin-bottom: 8px; line-height: 1.3; }
+        .mod-card .mod-price { font-size: 0.8rem; font-weight: 700; color: var(--primary); display: flex; align-items: center; justify-content: center; gap: 6px; }
+        .mod-card .mod-hint { font-size: 0.65rem; color: #999; margin-top: 2px; }
+        .pago-opcion { position: relative; }
+        .pago-opcion .pago-badge { display: inline-block; background: #1f9d55; color: #fff; font-size: 0.65rem; font-weight: 800; letter-spacing: 0.04em; padding: 3px 9px; border-radius: 20px; margin-bottom: 8px; }
+        .pago-opcion .pago-badge.neutro { background: #888; }
+        .pago-opcion .mod-price.ahorro { color: #1f9d55; }
+        .badge-nuevo { display: inline-flex; align-items: center; gap: 3px; background: linear-gradient(135deg, #ff416c, #ff4b2b); color: #fff; font-size: 0.55rem; font-weight: 900; letter-spacing: 0.1em; padding: 3px 7px; border-radius: 20px; text-transform: uppercase; vertical-align: middle; box-shadow: 0 0 8px rgba(255,65,108,0.7), 0 2px 6px rgba(0,0,0,0.3); animation: bounce-nuevo 1.2s cubic-bezier(.36,.07,.19,.97) infinite; position: relative; }
+        .badge-nuevo::before { content: '✦'; font-size: 0.45rem; }
+        @keyframes bounce-nuevo { 0%, 100% { transform: translateY(0) scale(1); box-shadow: 0 0 8px rgba(255,65,108,0.7); } 40% { transform: translateY(-3px) scale(1.1); box-shadow: 0 0 16px rgba(255,65,108,0.95); } 60% { transform: translateY(-1px) scale(1.05); } }
+
+        .navbar { height: 65px; background: var(--glass); display: flex; justify-content: space-between; align-items: center; padding: 0 25px; border-bottom: 1px solid var(--border); backdrop-filter: blur(12px); z-index: 900; }
+        .brand-title { font-weight: 700; color: var(--primary); letter-spacing: 1px; }
+        .user-access { width: 40px; height: 40px; background: rgba(255,255,255,0.05); border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 1px solid var(--border); }
+
+        /* ── SIDEBAR ── */
+        #user-sidebar {
+            position: fixed; top: 0; right: -350px;
+            width: min(350px, 100vw);
+            height: 100vh;
+            height: 100dvh;
+            background: rgba(13, 13, 15, 0.98); backdrop-filter: blur(25px);
+            z-index: 2000; transition: 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            border-left: 1px solid var(--border);
+            display: flex; flex-direction: column;
+            overflow: hidden;
+        }
+        #user-sidebar.active { right: 0; }
+        #user-sidebar.is-loading .sidebar-header,
+        #user-sidebar.is-loading .sidebar-footer,
+        #user-sidebar.is-loading .sidebar-content > :not(.sidebar-data-loader) { display: none; }
+        #user-sidebar.is-loading .sidebar-content {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .sidebar-close-btn {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            width: 34px;
+            height: 34px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: rgba(255, 255, 255, 0.55);
+            font-size: 1rem;
+            transition: background 0.2s, color 0.2s;
+            z-index: 10;
+        }
+        .sidebar-close-btn:hover {
+            background: rgba(255, 255, 255, 0.13);
+            color: #fff;
+        }
+
+        .sidebar-header { padding: 40px 25px 20px; text-align: center; }
+        .profile-img { width: 60px; height: 60px; background: var(--primary); color: #000; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; margin: 0 auto 10px; font-weight: 700; box-shadow: 0 0 15px rgba(243, 166, 97, 0.3); }
+        .sidebar-profile-actions {
+            margin-top: 12px;
+            display: flex;
+            justify-content: center;
+        }
+        .sidebar-profile-btn {
+            border: 1px solid rgba(243, 166, 97, 0.5);
+            background: rgba(243, 166, 97, 0.12);
+            color: var(--primary);
+            border-radius: 999px;
+            padding: 10px 16px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+            box-shadow: 0 0 0 rgba(243, 166, 97, 0);
+        }
+        .sidebar-profile-btn:hover {
+            background: rgba(243, 166, 97, 0.2);
+            transform: translateY(-1px);
+            box-shadow: 0 8px 18px rgba(243, 166, 97, 0.15);
+        }
+
+        .sidebar-content {
+            padding: 10px 25px;
+            flex-grow: 1;
+            flex-shrink: 1;
+            min-height: 0;
+            overflow-y: auto;
+        }
+
+        .sidebar-data-loader {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            padding: 18px 0 12px;
+            color: var(--primary);
+            font-size: 0.75rem;
+            text-align: center;
+        }
+        .sidebar-data-loader.is-visible { display: flex; }
+        .sidebar-data-loader .spinner { width: 28px; height: 28px; }
+
+        .info-card { background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+        .info-label { font-size: 0.65rem; color: var(--primary); font-weight: 700; text-transform: uppercase; margin-bottom: 4px; display: block; }
+        .info-value { font-size: 1.1rem; font-weight: 600; color: #fff; }
+        .info-card-deuda .deuda-header {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            cursor: pointer; user-select: none;
+        }
+        .info-card-deuda .deuda-header .info-value { flex: 1; min-width: 0; }
+        .deuda-toggle-btn {
+            flex-shrink: 0; background: none; border: none; padding: 4px;
+            color: rgba(255, 255, 255, 0.45); cursor: pointer; font-size: 0.75rem;
+            transition: transform 0.2s, color 0.2s;
+        }
+        .deuda-toggle-btn:hover { color: var(--primary); }
+        .info-card-deuda.expanded .deuda-toggle-btn { transform: rotate(180deg); color: var(--primary); }
+        .deuda-detalle {
+            display: none; flex-direction: column; gap: 8px;
+            margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+        }
+        .info-card-deuda.expanded .deuda-detalle { display: flex; }
+        .deuda-detalle-item {
+            display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+            font-size: 0.72rem; line-height: 1.4; color: rgba(255, 255, 255, 0.65);
+        }
+        .deuda-detalle-item span:last-child {
+            color: var(--primary); font-weight: 600; white-space: nowrap; flex-shrink: 0;
+        }
+
+        #sb-lista-horarios { display: flex; flex-direction: column; gap: 8px; }
+        .horario-item {
+            display: flex; align-items: flex-start; gap: 12px;
+            padding: 12px 14px; border-radius: 12px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            transition: border-color 0.2s, background 0.2s;
+        }
+        .horario-item:hover { border-color: rgba(243, 166, 97, 0.22); background: rgba(255, 255, 255, 0.045); }
+        .horario-item-icon {
+            width: 38px; height: 38px; flex-shrink: 0;
+            border-radius: 10px;
+            background: rgba(243, 166, 97, 0.12);
+            border: 1px solid rgba(243, 166, 97, 0.18);
+            display: flex; align-items: center; justify-content: center;
+            color: var(--primary); font-size: 0.95rem;
+        }
+        .horario-item-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+        .horario-item-meta {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 10px; min-width: 0;
+        }
+        .horario-item-fecha {
+            margin: 0; font-size: 0.8rem; font-weight: 500; color: rgba(255, 255, 255, 0.92);
+            line-height: 1.45; letter-spacing: 0.01em;
+            flex: 1; min-width: 0;
+        }
+        .horario-item-horas {
+            margin: 0; font-size: 0.72rem; font-weight: 600; color: var(--primary);
+            letter-spacing: 0.02em; white-space: nowrap; flex-shrink: 0;
+        }
+        .horario-item-cancel {
+            align-self: flex-start;
+            margin: 0; padding: 4px 0;
+            border: none; background: none; cursor: pointer;
+            font-family: inherit; font-size: 0.68rem; font-weight: 600;
+            letter-spacing: 0.04em; text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.38);
+            transition: color 0.2s;
+        }
+        .horario-item-cancel:hover { color: var(--danger); }
+        .horario-item-cancel:focus-visible {
+            outline: none; color: var(--danger);
+            box-shadow: 0 0 0 2px rgba(255, 95, 95, 0.35); border-radius: 4px;
+        }
+        .horario-item--empty {
+            opacity: 0.75; align-items: center; gap: 10px;
+        }
+        .horario-item--empty .horario-item-icon {
+            background: rgba(255, 255, 255, 0.04);
+            border-color: rgba(255, 255, 255, 0.08);
+            color: rgba(255, 255, 255, 0.35);
+        }
+        .horario-item--empty .horario-item-fecha { color: rgba(255, 255, 255, 0.5); font-weight: 400; }
+
+        .sidebar-footer {
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            border-top: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+        .btn-footer { padding: 12px; border-radius: 8px; border: 1px solid #444; cursor: pointer; font-weight: 600; font-size: 0.7rem; text-transform: uppercase; transition: 0.2s; }
+        .btn-close { background: #222; color: white; }
+        .btn-logout { background: rgba(255, 95, 95, 0.1); color: var(--danger); border-color: rgba(255, 95, 95, 0.3); }
+        .btn-logout:hover { background: var(--danger); color: white; }
+        .btn-admin { grid-column: span 2; background: transparent; color: var(--primary); border: 1px dashed var(--primary); margin-top: 5px; }
+        .btn-admin.active { background: var(--primary); color: black; border-style: solid; }
+
+        .main-container { height: calc(100vh - 65px); padding: 10px; display: flex; flex-direction: column; }
+        .calendar-card { background: var(--glass); border-radius: 16px; flex-grow: 1; display: flex; flex-direction: column; overflow: hidden; margin-bottom: 85px; border: 1px solid var(--border); }
+        .agenda-wrapper { display: flex; flex-grow: 1; }
+        .hours-column { width: 50px; background: rgba(0,0,0,0.4); display: flex; flex-direction: column; }
+        .hour-cell, .slot { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; border-bottom: 1px solid rgba(255,255,255,0.03); }
+        .days-container { 
+            display: flex; 
+            flex-grow: 1; 
+            width: calc(100% - 50px);
+            overflow-x: hidden;
+        }
+        .day-column { 
+            flex: 1;
+            min-width: 0;
+            display: flex; 
+            flex-direction: column; 
+            border-right: 1px solid var(--border); 
+        }
+        .days-container.weekend-enabled { overflow-x: auto; }
+        .days-container.weekend-enabled .day-column { 
+            flex: 0 0 calc(100% / 5);
+            min-width: calc(100% / 5);
+        }
+        .day-header { height: 45px; border-bottom: 2px solid var(--primary); background: rgba(255,255,255,0.03); text-align: center; display: flex; flex-direction: column; justify-content: center; }
+
+        .slot { margin: 1px; cursor: pointer; transition: 0.2s; background: var(--available); position: relative; }
+        .slot.occupied { background: rgba(255,255,255,0.03); opacity: 0.4; cursor: not-allowed; }
+        .slot.occupied::after { content: "\f023"; font-family: "Font Awesome 6 Free"; font-weight: 900; font-size: 0.7rem; color: rgba(255,255,255,0.4); }
+        .slot.selected { background: var(--primary) !important; border: 1px solid #fff; box-shadow: 0 0 10px var(--primary); }
+        .slot.mine { background: var(--mine-bg); opacity: 1; cursor: not-allowed; box-shadow: inset 0 0 0 1.5px var(--mine-border); }
+        .slot.mine::after { content: "\f058"; font-family: "Font Awesome 6 Free"; font-weight: 900; font-size: 0.7rem; color: var(--mine); }
+        .slot.has-student-name.occupied {
+            opacity: 1;
+            background: linear-gradient(135deg, var(--primary), #ffcb8a);
+            box-shadow: 0 0 8px rgba(243, 166, 97, 0.6), inset 0 0 0 1px rgba(255,255,255,0.4);
+        }
+        .slot.has-student-name.occupied::after { content: none; }
+        .admin-student-name { font-size: 0.55rem; font-weight: 800; line-height: 1.05; text-align: center; padding: 0 2px; color: #1a1004; text-shadow: 0 1px 0 rgba(255,255,255,0.3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; pointer-events: none; }
+
+        .controls-overlay { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; z-index: 1000; cursor: grab; user-select: none; }
+        .controls-overlay.dragging { cursor: grabbing; }
+        .controls-overlay .btn-week { cursor: pointer; }
+        .controls-overlay .btn-reserve { cursor: pointer; }
+        .week-selector { background: #151517; padding: 5px; border-radius: 12px; display: flex; border: 1px solid #333; }
+        .week-selector.hint-mover { animation: barraSigueCursor 2.6s cubic-bezier(0.33, 1, 0.68, 1) 1; }
+        @keyframes barraSigueCursor {
+            0%, 28% { transform: translate(0, 0); box-shadow: 0 0 0 rgba(243, 166, 97, 0); }
+            30% { transform: translate(0, 0); box-shadow: 0 0 0 rgba(243, 166, 97, 0); }
+            35% { transform: translate(calc(var(--bar-drag-x) * 0.35), calc(var(--bar-drag-y) * 0.35)); box-shadow: 0 8px 20px rgba(0,0,0,0.3), 0 0 18px rgba(243, 166, 97, 0.25); }
+            48% { transform: translate(var(--bar-drag-x), var(--bar-drag-y)); box-shadow: 0 12px 28px rgba(0,0,0,0.35), 0 0 22px rgba(243, 166, 97, 0.3); }
+            50% { transform: translate(var(--bar-drag-x), var(--bar-drag-y)); box-shadow: 0 12px 28px rgba(0,0,0,0.35), 0 0 22px rgba(243, 166, 97, 0.3); }
+            58% { transform: translate(0, 3px); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+            68% { transform: translate(0, 0); box-shadow: 0 0 0 rgba(243, 166, 97, 0); }
+            100% { transform: translate(0, 0); box-shadow: 0 0 0 rgba(243, 166, 97, 0); }
+        }
+        #dragDemoCursor { position: fixed; z-index: 1001; pointer-events: none; left: var(--drag-start-x, 50%); top: var(--drag-start-y, 90%); transform: translate(-50%, -50%); opacity: 0; color: var(--primary); font-size: 1.75rem; filter: drop-shadow(0 2px 8px rgba(0,0,0,0.5)) drop-shadow(0 0 12px rgba(243, 166, 97, 0.4)); will-change: left, top, transform, opacity; }
+        #dragDemoCursor.playing { animation: cursorDrag 2.6s cubic-bezier(0.33, 1, 0.68, 1) 1 forwards; }
+        @keyframes cursorDrag {
+            0% { left: var(--drag-start-x); top: var(--drag-start-y); opacity: 0; transform: translate(-50%, -50%) scale(0.7); }
+            6% { left: var(--drag-start-x); top: var(--drag-start-y); opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            22% { left: var(--drag-start-x); top: var(--drag-start-y); opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+            26% { left: var(--drag-start-x); top: var(--drag-start-y); opacity: 1; transform: translate(-50%, -50%) scale(0.88) rotate(-8deg); }
+            35% { left: var(--drag-mid-x); top: var(--drag-mid-y); opacity: 1; transform: translate(-50%, -50%) scale(0.88) rotate(-8deg); }
+            48% { left: var(--drag-end-x); top: var(--drag-end-y); opacity: 1; transform: translate(-50%, -50%) scale(0.88) rotate(-8deg); }
+            50% { left: var(--drag-end-x); top: var(--drag-end-y); opacity: 1; transform: translate(-50%, -50%) scale(0.88) rotate(-8deg); }
+            56% { left: var(--drag-end-x); top: var(--drag-end-y); opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+            70% { left: var(--drag-end-x); top: var(--drag-end-y); opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            82% { left: var(--drag-end-x); top: var(--drag-end-y); opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
+            100% { left: var(--drag-end-x); top: var(--drag-end-y); opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
+        }
+        .btn-week { background: transparent; border: none; color: #888; padding: 10px 18px; border-radius: 8px; font-weight: 700; cursor: pointer; transition: 0.3s; }
+        .btn-week.active { background: var(--primary); color: #000; }
+        .btn-reserve { width: 90%; background: var(--primary); color: #000; padding: 18px; border-radius: 15px; font-weight: 800; border: none; display: none; }
+
+        #userHintCursor { position: fixed; z-index: 1001; pointer-events: none; left: var(--hint-start-x, 20%); top: var(--hint-start-y, 20%); transform: translate(-50%, -50%); opacity: 0; color: var(--primary); font-size: 1.6rem; filter: drop-shadow(0 2px 8px rgba(0,0,0,0.5)) drop-shadow(0 0 12px rgba(243, 166, 97, 0.4)); will-change: left, top, transform, opacity; }
+        #userHintCursor.playing { animation: cursorClickUser 2.2s cubic-bezier(0.33, 1, 0.68, 1) 1 forwards; }
+        @keyframes cursorClickUser {
+            0% { left: var(--hint-start-x); top: var(--hint-start-y); opacity: 0; transform: translate(-50%, -50%) scale(0.7); }
+            8% { left: var(--hint-start-x); top: var(--hint-start-y); opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            45% { left: var(--hint-target-x); top: var(--hint-target-y); opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            52% { left: var(--hint-target-x); top: var(--hint-target-y); opacity: 1; transform: translate(-50%, -50%) scale(0.82); }
+            60% { left: var(--hint-target-x); top: var(--hint-target-y); opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            75% { left: var(--hint-target-x); top: var(--hint-target-y); opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            88% { left: var(--hint-target-x); top: var(--hint-target-y); opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
+            100% { left: var(--hint-target-x); top: var(--hint-target-y); opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
+        }
+        .user-access.hint-destacado { animation: userIconPulse 0.5s ease-out 1; }
+        @keyframes userIconPulse {
+            0%, 100% { box-shadow: 0 0 0 rgba(243, 166, 97, 0); }
+            50% { box-shadow: 0 0 0 4px rgba(243, 166, 97, 0.5), 0 0 20px rgba(243, 166, 97, 0.3); }
+        }
+
+        #loader-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); backdrop-filter: blur(10px); display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 5000; }
+        .spinner { width: 40px; height: 40px; border: 3px solid rgba(243, 166, 97, 0.1); border-top: 3px solid var(--primary); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        .terms-modal {
+            position: fixed; inset: 0; z-index: 11000;
+            display: none; align-items: center; justify-content: center;
+            padding: 16px;
+        }
+        .terms-modal.is-open { display: flex; }
+        .terms-modal-backdrop {
+            position: absolute; inset: 0; background: rgba(0,0,0,0.65);
+            backdrop-filter: blur(4px);
+        }
+        .terms-modal-panel {
+            position: relative; z-index: 1;
+            width: 100%; max-width: 440px; max-height: min(88vh, 640px);
+            background: var(--glass); border: 1px solid var(--border);
+            border-radius: 16px; box-shadow: 0 24px 48px rgba(0,0,0,0.45);
+            display: flex; flex-direction: column; overflow: hidden;
+        }
+        .terms-modal-header {
+            padding: 16px 44px 12px 18px;
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+        .terms-modal-header h2 {
+            font-size: 1rem; font-weight: 700; color: var(--primary);
+            margin: 0; letter-spacing: 0.02em;
+        }
+        .terms-modal-close {
+            position: absolute; top: 10px; right: 10px;
+            width: 36px; height: 36px; border: none; border-radius: 10px;
+            background: rgba(255,255,255,0.06); color: #fff;
+            font-size: 1.35rem; line-height: 1; cursor: pointer;
+            transition: background 0.2s, color 0.2s;
+        }
+        .terms-modal-close:hover { background: rgba(255,255,255,0.12); color: var(--primary); }
+        .terms-modal-body {
+            padding: 14px 18px 18px;
+            overflow-y: auto;
+            font-size: 0.82rem; line-height: 1.55; color: rgba(255,255,255,0.88);
+        }
+        .terms-modal-body h3 {
+            font-size: 0.78rem; font-weight: 700; color: var(--primary);
+            text-transform: uppercase; letter-spacing: 0.06em;
+            margin: 12px 0 8px;
+        }
+        .terms-modal-body .terms-section {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2px 12px 12px;
+            margin-bottom: 10px;
+        }
+        .terms-modal-body .terms-section:last-child { margin-bottom: 0; }
+        .terms-modal-body .terms-section h3 { margin-top: 12px; }
+        .terms-modal-body .terms-section .terms-block { margin-bottom: 0; }
+        .terms-modal-body .terms-section .terms-list { margin-bottom: 0; }
+        .terms-modal-body p { margin: 0 0 10px; }
+        .terms-modal-body p:last-child { margin-bottom: 0; }
+        .terms-modal-body .terms-intro {
+            margin: 0 0 12px;
+            color: rgba(255, 255, 255, 0.78);
+            font-size: 0.8rem;
+            line-height: 1.5;
+        }
+        .terms-modal-body ul.terms-list {
+            list-style: none;
+            padding: 0;
+            margin: 0 0 4px;
+        }
+        .terms-modal-body ul.terms-list > li {
+            position: relative;
+            padding-left: 1.05em;
+            margin-bottom: 11px;
+            line-height: 1.52;
+        }
+        .terms-modal-body .terms-clarify {
+            display: block;
+            margin: -3px 0 11px;
+            padding-left: 2em;
+            color: rgba(255,255,255,0.55);
+            font-size: 0.78rem;
+            line-height: 1.45;
+        }
+        .terms-modal-body ul.terms-list > li:last-child { margin-bottom: 0; }
+        .terms-modal-body ul.terms-list > li::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0.55em;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--primary);
+            box-shadow: 0 0 0 2px rgba(243, 166, 97, 0.2);
+        }
+        .terms-modal-body .terms-block {
+            background: rgba(243, 166, 97, 0.09);
+            border: 1px solid rgba(243, 166, 97, 0.22);
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin: 12px 0 6px;
+        }
+        .terms-modal-body .terms-block-title {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 0.055em;
+            margin: 0 0 10px;
+        }
+        .terms-modal-body ul.terms-list--tight > li { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 10px; padding-left: 0; }
+        .terms-modal-body ul.terms-list--tight > li::before { display: none; }
+        .terms-modal-body .terms-step {
+            flex-shrink: 0;
+            min-width: 1.85rem;
+            height: 1.85rem;
+            border-radius: 8px;
+            background: rgba(243, 166, 97, 0.2);
+            color: var(--primary);
+            font-size: 0.68rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+            margin-top: 1px;
+        }
+        .terms-modal-body .terms-step-text { flex: 1; min-width: 0; }
+        .terms-modal-footer {
+            flex-shrink: 0;
+            padding: 12px 18px 16px;
+            border-top: 1px solid var(--border);
+        }
+        .terms-modal-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            width: 100%;
+        }
+        .terms-modal-actions > * {
+            min-width: 0;
+            min-height: 34px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+        .terms-modal-actions > * + * { border-left: 1px solid var(--border); }
+        .terms-modal-close-action {
+            border: none;
+            background: none;
+            padding: 0 10px;
+            color: rgba(255, 255, 255, 0.7);
+            font: inherit;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .terms-modal-close-action:hover { color: #fff; }
+        .terms-modal-close-action:focus-visible,
+        .terms-modal-more:focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: 3px;
+        }
+        .terms-modal-more {
+            gap: 6px;
+            color: var(--primary); font-weight: 700; font-size: 0.85rem;
+            text-decoration: none;
+        }
+        .terms-modal-more:hover { text-decoration: underline; }
+        .consulta-info-trigger {
+            display: inline-flex; align-items: center; justify-content: center;
+            min-width: 68px; height: 24px; border-radius: 999px;
+            border: none; color: #1a1a24;
+            background: var(--primary);
+            font-size: 0.68rem; font-weight: 800; line-height: 1;
+            cursor: pointer; flex-shrink: 0;
+            padding: 0 8px; margin-left: 4px;
+            box-shadow: 0 2px 6px rgba(243, 166, 97, 0.5);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .consulta-info-trigger:hover { transform: scale(1.12); box-shadow: 0 3px 9px rgba(243, 166, 97, 0.7); }
+
+        .consulta-info-modal {
+            position: fixed; inset: 0; z-index: 12000;
+            display: none; align-items: center; justify-content: center;
+            padding: 16px;
+        }
+        .consulta-info-modal.is-open { display: flex; }
+        .consulta-info-modal-backdrop {
+            position: absolute; inset: 0; background: rgba(0,0,0,0.65);
+            backdrop-filter: blur(4px);
+        }
+        .consulta-info-modal-panel {
+            position: relative; z-index: 1;
+            width: min(100%, 460px); max-height: min(88vh, 600px);
+            background: linear-gradient(145deg, rgba(31, 31, 35, 0.98), rgba(14, 14, 16, 0.98));
+            border: 1px solid rgba(243, 166, 97, 0.42);
+            border-radius: 20px;
+            box-shadow: 0 28px 70px rgba(0,0,0,0.58), 0 0 0 1px rgba(255,255,255,0.03) inset;
+            display: flex; flex-direction: column; overflow: hidden;
+            animation: consultaInfoPanelIn 0.28s ease-out both;
+        }
+        @keyframes consultaInfoPanelIn {
+            from { opacity: 0; transform: translateY(12px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .consulta-info-modal-header {
+            padding: 20px 56px 16px 24px;
+            background: linear-gradient(90deg, rgba(243, 166, 97, 0.14), rgba(243, 166, 97, 0.02));
+            border-bottom: 1px solid rgba(243, 166, 97, 0.2);
+            flex-shrink: 0; text-align: center;
+        }
+        .consulta-info-modal-header h2 {
+            font-size: 1.08rem; font-weight: 800; color: #fff;
+            margin: 0; letter-spacing: 0.01em;
+        }
+        .consulta-info-modal-close {
+            position: absolute; top: 10px; right: 10px;
+            width: 36px; height: 36px; border: none; border-radius: 10px;
+            background: rgba(255,255,255,0.06); color: #fff;
+            font-size: 1.35rem; line-height: 1; cursor: pointer;
+            transition: background 0.2s, color 0.2s;
+        }
+        .consulta-info-modal-close:hover { background: rgba(255,255,255,0.12); color: var(--primary); }
+        .consulta-info-modal-body {
+            padding: 20px;
+            overflow-y: auto;
+        }
+        .consulta-info-block {
+            background: rgba(255, 255, 255, 0.045);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-left: 3px solid var(--primary);
+            border-radius: 14px;
+            padding: 16px 18px;
+            margin-bottom: 14px;
+            box-shadow: 0 8px 18px rgba(0,0,0,0.16);
+        }
+        .consulta-info-block:last-child { margin-bottom: 0; }
+        .consulta-info-block h5 {
+            font-size: 0.9rem; font-weight: 800; color: var(--primary);
+            margin: 0 0 9px; text-align: left;
+        }
+        .consulta-info-block p {
+            margin: 0; font-size: 0.84rem; line-height: 1.6;
+            color: rgba(255,255,255,0.82); text-align: left;
+        }
+        .consulta-info-block p strong { color: #fff; }
+        .consulta-info-block ul {
+            display: flex; flex-direction: column; gap: 9px;
+            margin: 0; padding: 0; list-style: none;
+        }
+        .consulta-info-block li {
+            position: relative; padding-left: 18px;
+            color: rgba(255,255,255,0.82); font-size: 0.84rem;
+            line-height: 1.55;
+        }
+        .consulta-info-block li::before {
+            content: ''; position: absolute; left: 0; top: 0.62em;
+            width: 6px; height: 6px; border-radius: 50%;
+            background: var(--primary);
+            box-shadow: 0 0 0 3px rgba(243,166,97,0.14);
+        }
+        .consulta-info-block li strong { color: #fff; }
+
+        .swal-tyc-row {
+            display: flex; align-items: flex-start; gap: 10px;
+            margin-top: 16px; text-align: left; font-size: 0.9rem; color: #333;
+            line-height: 1.45;
+        }
+        .swal-recordatorio-group {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-top: 8px;
+        }
+        .swal-recordatorio-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 14px;
+            border: 1px solid rgba(243,166,97,0.25);
+            border-radius: 14px;
+            background: rgba(243,166,97,0.08);
+            cursor: pointer;
+            transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+            color: #1f1f1f;
+        }
+        .swal-recordatorio-option:hover {
+            border-color: rgba(243,166,97,0.55);
+            background: rgba(243,166,97,0.14);
+            transform: translateY(-1px);
+        }
+        .swal-recordatorio-option input[type="radio"] {
+            accent-color: var(--primary);
+            width: 18px;
+            height: 18px;
+            margin: 0;
+        }
+        .swal-tyc-row input { margin-top: 4px; flex-shrink: 0; accent-color: var(--primary); width: 18px; height: 18px; cursor: pointer; }
+        .swal-tyc-link {
+            background: none; border: none; padding: 0; margin: 0;
+            font: inherit; color: #c56a1a; font-weight: 600;
+            text-decoration: underline; cursor: pointer;
+        }
+        .swal-tyc-link:hover { color: #a05212; }
+        .swal-tyc-hint {
+            margin: 10px 0 0;
+            font-size: 0.82rem;
+            color: #8a5a20;
+            line-height: 1.4;
+        }
+        .swal-tyc-row input:disabled { cursor: not-allowed; opacity: 0.45; }
+        .swal-tyc-row input:disabled + div label { cursor: not-allowed; opacity: 0.65; }
+        .swal-cancel-msg {
+            text-align: left;
+            font-size: 0.95rem;
+            line-height: 1.55;
+            color: #e8e8e8;
+        }
+        .swal-cancel-msg strong { color: #f3a661; font-weight: 600; }
+
+        .cancel-tyc-intro {
+            text-align: left;
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.6);
+            margin-bottom: 12px;
+        }
+        .cancel-tyc-list { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+        .cancel-tyc-row {
+            display: flex; align-items: center; gap: 10px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 12px;
+        }
+        .cancel-tyc-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+        .cancel-tyc-dot.ok { background: #4ade80; box-shadow: 0 0 8px rgba(74, 222, 128, 0.5); }
+        .cancel-tyc-dot.mid { background: #facc15; box-shadow: 0 0 8px rgba(250, 204, 21, 0.5); }
+        .cancel-tyc-dot.full { background: var(--danger); box-shadow: 0 0 8px rgba(255, 95, 95, 0.5); }
+        .cancel-tyc-label { font-size: 0.82rem; color: rgba(255, 255, 255, 0.85); line-height: 1.3; }
+        .cancel-tyc-label small { display: block; color: rgba(255, 255, 255, 0.45); font-size: 0.7rem; margin-top: 1px; }
+        .cancel-tyc-pct {
+            margin-left: auto; flex-shrink: 0;
+            font-weight: 700; font-size: 0.8rem;
+            padding: 3px 9px; border-radius: 20px;
+        }
+        .cancel-tyc-pct.ok { color: #4ade80; background: rgba(74, 222, 128, 0.12); }
+        .cancel-tyc-pct.mid { color: #facc15; background: rgba(250, 204, 21, 0.12); }
+        .cancel-tyc-pct.full { color: var(--danger); background: rgba(255, 95, 95, 0.12); }
+    </style>
+    <script src="/JS/clear-storage-shortcut.js"></script>
+    <script src="/JS/ai-chat.js" defer></script>
+</head>
+<body>
+
+    <div id="loader-overlay"><div class="spinner"></div><p id="loader-text" style="margin-top:15px; color:var(--primary);">Cargando horarios...</p></div>
+    <div id="dragDemoCursor" aria-hidden="true"><i class="fa-solid fa-hand"></i></div>
+    <div id="userHintCursor" aria-hidden="true"><i class="fa-solid fa-hand"></i></div>
+
+    <div id="user-sidebar">
+        <button class="sidebar-close-btn" onclick="toggleSidebar()" aria-label="Cerrar menú">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+
+        <div class="sidebar-header">
+            <div class="profile-img" id="user-initial">?</div>
+            <h2 id="sb-nombre-completo">-</h2>
+            <p id="sb-correo" style="font-size: 0.8rem; opacity: 0.6;"></p>
+            <div class="sidebar-profile-actions">
+                <button type="button" class="sidebar-profile-btn" onclick="window.location.href = '/Reservas';">Ver reservas</button>
+            </div>
+        </div>
+        <div class="sidebar-content">
+            <div class="sidebar-data-loader" id="sidebar-data-loader" role="status" aria-live="polite">
+                <div class="spinner" aria-hidden="true"></div>
+                <span>Actualizando tus datos...</span>
+            </div>
+            <div class="info-card info-card-deuda" id="sb-deuda-card">
+                <span class="info-label">Deuda total:</span>
+                <div class="deuda-header" id="sb-deuda-toggle" role="button" tabindex="0" aria-expanded="false" aria-controls="sb-deuda-detalle">
+                    <div class="info-value" id="sb-deuda"></div>
+                    <button type="button" class="deuda-toggle-btn" aria-label="Ver detalle de deuda" tabindex="-1"><i class="fa-solid fa-chevron-down"></i></button>
+                </div>
+                <div class="deuda-detalle" id="sb-deuda-detalle" hidden>
+                    <div class="deuda-detalle-item"><span>Clases ya tomadas:</span><span id="sb-deuda-tomadas"></span></div>
+                    <div class="deuda-detalle-item"><span>Clases a futuro:</span><span id="sb-deuda-futuro"></span></div>
+                </div>
+            </div>
+            <div class="info-card"><span class="info-label">Horas a Favor</span><div class="info-value" id="sb-horas"></div></div>
+            <div class="info-card" id="sb-horas-comparadas-card" hidden><span class="info-label">Horas Comparadas</span><div class="info-value" id="sb-horas-comparadas"></div></div>
+            <div class="info-card" style="border:none; background:transparent; padding:5px 0;">
+                <span class="info-label" id="sb-horarios-label">Mis Horarios Reservados</span>
+                <div id="sb-lista-horarios"></div>
+            </div>
+        </div>
+        <div class="sidebar-footer">
+            <button class="btn-footer btn-admin" id="adminToggle" onclick="toggleAdmin()">Modo Admin</button>
+            <button class="btn-footer btn-close" onclick="toggleSidebar()">cerrar menu</button>
+            <button class="btn-footer btn-logout" onclick="logout()">cerrar sesion</button>
+        </div>
+    </div>
+
+    <nav class="navbar"><div class="brand-title">Reserva de Horarios</div><div class="user-access" id="userAccessBtn" onclick="toggleSidebar()"><i class="fa-solid fa-user"></i></div></nav>
+
+    <div class="main-container">
+        <div class="calendar-card">
+            <div class="agenda-wrapper">
+                <div class="hours-column" id="hoursCol"></div>
+                <div class="days-container" id="daysContainer"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls-overlay" id="controlsOverlay">
+        <div class="week-selector">
+            <button class="btn-week active" id="btnW0" onclick="changeWeek(0)">ESTA SEMANA</button>
+            <button class="btn-week" id="btnW1" onclick="changeWeek(1)">PRÓXIMA SEMANA</button>
+        </div>
+        <button class="btn-reserve" id="btnConfirm" onclick="gestionarReserva()">Confirmar Reserva</button>
+    </div>
+
+    <div id="terms-modal" class="terms-modal" aria-hidden="true" role="dialog" aria-labelledby="terms-modal-title">
+        <div class="terms-modal-backdrop" role="button" tabindex="-1" aria-label="Cerrar" onclick="cerrarModalTerminos()"></div>
+        <div class="terms-modal-panel">
+            <button type="button" class="terms-modal-close" onclick="cerrarModalTerminos()" aria-label="Cerrar">&times;</button>
+            <div class="terms-modal-header">
+                <h2 id="terms-modal-title">Términos y condiciones</h2>
+            </div>
+            <div class="terms-modal-body">
+                <section class="terms-section">
+                    <h3>Pagos</h3>
+                    <ul class="terms-list">
+                        <li>Podés pagar la clase cuando quieras, pero si demorás pueden aplicarse <strong>recargos por demora</strong>.</li>
+                        <span class="terms-clarify">La <strong>primera clase</strong> debe abonarse <strong>antes de comenzar o al finalizar</strong> la clase.</span>
+                        <li>Si debés dinero, <strong>no vas a poder reservar</strong> nuevas clases hasta regularizar la deuda.</li>
+                    </ul>
+                    <div class="terms-block">
+                        <p class="terms-block-title">Plazos después de la clase</p>
+                        <ul class="terms-list terms-list--tight">
+                            <li>
+                                <span class="terms-step" aria-hidden="true">1</span>
+                                <span class="terms-step-text"><strong>Primeras 24 horas:</strong> podés pagar <strong>sin recargo</strong>.</span>
+                            </li>
+                            <li>
+                                <span class="terms-step" aria-hidden="true">2</span>
+                                <span class="terms-step-text"><strong>Pasadas las 24 horas:</strong> se suma un recargo del <strong>5&nbsp;%</strong>.</span>
+                            </li>
+                            <li>
+                                <span class="terms-step" aria-hidden="true">3</span>
+                                <span class="terms-step-text"><strong>A partir de las 48 horas:</strong> sobre el <strong>monto total acumulado</strong> se cobra un <strong>1&nbsp;% adicional por cada día</strong> de demora.</span>
+                            </li>
+                        </ul>
+                    </div>
+                </section>
+
+                <section class="terms-section">
+                    <h3>Cancelaciones</h3>
+                    <p class="terms-intro">Podés cancelar desde el <strong>menú de usuario</strong> (tocá el ícono de perfil arriba a la derecha y revisá tus horarios reservados).</p>
+                    <ul class="terms-list">
+                        <li><strong>Dos días antes o más</strong> (respecto al día de la clase) → <strong>sin costo</strong> (no se cobra interés ni recargo).</li>
+                        <li><strong>El día anterior</strong> a la clase → se cobra el <strong>25&nbsp;%</strong> si reprogramás para otra fecha de la misma semana calendario (de lunes a domingo), o el <strong>50&nbsp;%</strong> si no reprogramás dentro de esa semana.</li>
+                        <li><strong>El mismo día</strong> de la clase → se cobra la <strong>tarifa completa</strong> (100&nbsp;%).</li>
+                    </ul>
+                </section>
+
+                <section class="terms-section">
+                    <h3>Clase de consulta y clase estándar</h3>
+                    <ul class="terms-list">
+                        <li><strong>Clase de consulta:</strong> dudas o ejercicios puntuales. Ritmo marcado por vos.</li>
+                        <li><strong>Clase estándar:</strong> preparación ordenada y progresiva según el nivel del alumno. Ritmo marcado por el profesor.</li>
+                    </ul>
+                </section>
+            </div>
+            <div class="terms-modal-footer">
+                <div class="terms-modal-actions">
+                    <a href="../TerminosYCondiciones/" class="terms-modal-more">Leer más</a>
+                    <button type="button" class="terms-modal-close-action" onclick="cerrarModalTerminos()">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="consulta-info-modal" class="consulta-info-modal" aria-hidden="true" role="dialog" aria-labelledby="consulta-info-modal-title">
+        <div class="consulta-info-modal-backdrop" role="button" tabindex="-1" aria-label="Cerrar" onclick="cerrarModalInfoConsulta()"></div>
+        <div class="consulta-info-modal-panel">
+            <button type="button" class="consulta-info-modal-close" onclick="cerrarModalInfoConsulta()" aria-label="Cerrar">&times;</button>
+            <div class="consulta-info-modal-header">
+                <h2 id="consulta-info-modal-title">¿En qué se diferencian?</h2>
+            </div>
+            <div class="consulta-info-modal-body">
+                <div class="consulta-info-block">
+                    <h5>Clase normal</h5>
+                    <ul>
+                        <li>Pensada para prepararte de forma ordenada para el parcial o el final.</li>
+                        <li>Avanzamos tema por tema según tu nivel, construyendo la preparación en cada encuentro.</li>
+                        <li><strong>El profesor guía el ritmo:</strong> propone qué ver, en qué orden y con qué profundidad.</li>
+                        <li>El profesor utiliza su cronograma y plan de estudios para que comprendas la materia correctamente.</li>
+                    </ul>
+                </div>
+                <div class="consulta-info-block">
+                    <h5>Clase de Consulta</h5>
+                    <ul>
+                        <li>Ideal para resolver dudas concretas y enfocarte en lo que necesitás.</li>
+                        <li>Podés traer ejercicios puntuales, un parcial específico o preguntas sobre temas ya estudiados.</li>
+                        <li><strong>Vos marcás la agenda:</strong> la clase gira en torno a tus consultas.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+        const urlPingWhatsApp = "https://servidorwhatsappnuevo.onrender.com/health";
+
+
+        fetchSilencioso(urlPingWhatsApp)
+            .then(response => {
+                if (response.ok) {
+                } else {
+                    console.warn("El servidor respondió, pero con un estado inesperado:", response.status);
+                }
+            })
+            .catch(error => {
+            });
+
+    });
+        const URLHorarios = "https://script.google.com/macros/s/AKfycbxR8IoHxqiJRlt8eOsQsu57b6yjOPfSwDJdVCt_dX6JzxbWGS4r2SOhaI_uVafWKNc/exec"; 
+        // ⚠️ COMPLETAR: reemplazá esto por la URL pública real de tu server.js
+        // (por ejemplo, algo como "https://tu-servidor.onrender.com/").
+        // URLHorarios sigue apuntando a Apps Script a propósito: todavía no
+        // migramos celdasOcupadas/reservarHorario a este servidor nuevo.
+        const URLUsuarios = "https://servidorusuarios.onrender.com/";
+        const URLWhatsapp = "https://servidorwhatsappnuevo.onrender.com/send";
+        // ⚠️ Ver nota de seguridad: esta clave queda visible para cualquiera
+        // que abra "Ver código fuente" de esta página. Reemplazala por la
+        // tuya solo si entendés y aceptás ese riesgo (charlemos alternativas
+        // mas seguras antes de subir esto a producción).
+        const WHATSAPP_API_KEY = "1b886d9aaf4798d254b871ae8a35a0163397ec44bb7e4d7adba3c55b6d80107d";
+        const MATERIAS_RESERVA = [
+            'Algoritmos y Estructuras de Datos',
+            'Arquitectura de Computadoras',
+            'Paradigmas de Programacion',
+            'Sintaxis y Semantica'
+        ];
+
+        // ── Clave de la semana calendario actual (lunes a domingo) ──────────────
+        function claveSemanaActual() {
+            const hoy = new Date();
+            const dia = hoy.getDay(); // 0=domingo, 1=lunes, ... 6=sábado
+            const diffAlLunes = (dia === 0 ? -6 : 1 - dia);
+            const lunes = new Date(hoy);
+            lunes.setHours(0, 0, 0, 0);
+            lunes.setDate(hoy.getDate() + diffAlLunes);
+            return lunes.toISOString().slice(0, 10); // "YYYY-MM-DD" del lunes de esta semana
+        }
+
+        let Alumno = JSON.parse(localStorage.getItem("persona"));
+        // Si la sesión guardada es de una semana anterior, se vence y hay que loguearse de nuevo
+        if (Alumno && localStorage.getItem("personaSemana") !== claveSemanaActual()) {
+            localStorage.removeItem("persona");
+            localStorage.removeItem("personaSemana");
+            Alumno = null;
+        }
+        const nombreLocal = localStorage.getItem('Nombre');
+        const apellidoLocal = localStorage.getItem('apellido') ?? localStorage.getItem('Apellido');
+        
+        function tieneAccesoFinDeSemana() {
+            return !!Alumno && tienePermiso('reservarFinesDeSemana', Alumno);
+        }
+
+        function fechaDeSlot(slotId) {
+            return slotId.split(' ')[0];
+        }
+
+        function offsetSemanaDeFecha(fecha) {
+            const hoy = new Date();
+            const lunes = new Date(hoy);
+            const diasHastaLunes = hoy.getDay() === 0 ? 1 : 1 - hoy.getDay();
+            lunes.setDate(hoy.getDate() + diasHastaLunes);
+            lunes.setHours(0, 0, 0, 0);
+            const fechaSlot = new Date(`${fecha}T00:00:00`);
+            const diasDesdeLunes = Math.floor((fechaSlot - lunes) / (24 * 60 * 60 * 1000));
+            return Math.floor(diasDesdeLunes / 7);
+        }
+
+        function tieneSlotEnHora(slots, fecha, hora) {
+            return slots.includes(`${fecha} ${hora}`);
+        }
+
+        function diasConHorario18Sin17(slots) {
+            return [...new Set(slots
+                .filter(slot => slot.endsWith(' 18:00'))
+                .map(fechaDeSlot))]
+                .filter(fecha => !tieneSlotEnHora(slots, fecha, '17:00'));
+        }
+
+        function contarHorasPorDia(slots) {
+            const porDia = {};
+            for (const s of slots) {
+                const f = fechaDeSlot(s);
+                porDia[f] = (porDia[f] || 0) + 1;
+            }
+            return porDia;
+        }
+
+        function calcularPrecioIndividualReserva(slots) {
+            const porDia = contarHorasPorDia(slots);
+            return Object.values(porDia).reduce((total, nHorasDia) => {
+                const rate = nHorasDia === 1
+                    ? PRECIOS.individual.precioPorHora1
+                    : PRECIOS.individual.precioPorHora2;
+                return total + rate * nHorasDia;
+            }, 0);
+        }
+
+        function contarDiasUnicos(slots) {
+            return new Set(slots.map(fechaDeSlot)).size;
+        }
+
+        function tienePackActivo() {
+            return Number(Alumno?.horasAFavor) > 0;
+        }
+
+        function superaHorasDisponiblesEnPack(slots) {
+            const horasAFavor = Number(Alumno?.horasAFavor) || 0;
+            return horasAFavor > 0 && slots.length > horasAFavor;
+        }
+
+        function superaLimiteClasesImpagas(slots) {
+            if (isAdmin || tienePackActivo() || tienePermiso('superarLimiteClasesImpagas', Alumno)) return false;
+            const reservadas = Number(Alumno?.reservadasSinPagar) || 0;
+            return reservadas + contarDiasUnicos(slots) > 2;
+        }
+
+        // Descuento por pago rápido (el monto debe coincidir con la página de Pagos)
+        const DESCUENTO_PAGO_RAPIDO = 1000;
+        const MSG_LIMITE_RESERVAS_SIN_PACK = 'Sin un pack solo podés tener dos clases reservadas. Para reservar más, aboná por adelantado tus próximas clases o comprá horas por adelantado.';
+
+        const NUMERO_WHATSAPP_PROFESOR = "5493425271005";
+        const MENSAJE_WHATSAPP_PRIMERA_CLASE = "Hola, me interesa reservar mi primera clase y quisiera coordinar los detalles.";
+
+        // Si el alumno tiene condicionPago == '0' (aún no habló con el profesor / primera clase),
+        // se le muestra un aviso y se lo invita a contactarlo por WhatsApp antes de reservar.
+        async function verificarCondicionPagoAntesDeReservar() {
+            if (isAdmin || !Alumno) return true;
+            if (String(Alumno?.condicionPago) !== '0') return true;
+
+            const { isConfirmed } = await Swal.fire({
+                icon: 'info',
+                title: 'Espera un momento...',
+                text: 'Antes de tomar tu primera clase, habla con el profesor',
+                background: '#1a1a1a',
+                color: '#fff',
+                showCancelButton: true,
+                confirmButtonText: 'Ir a WhatsApp',
+                confirmButtonColor: '#25D366',
+                cancelButtonText: 'Cerrar',
+                cancelButtonColor: '#555'
+            });
+
+            if (isConfirmed) {
+                window.open(`https://wa.me/${NUMERO_WHATSAPP_PROFESOR}?text=${encodeURIComponent(MENSAJE_WHATSAPP_PRIMERA_CLASE)}`, '_blank');
+            }
+            return false;
+        }
+
+        // Modal previo a finalizar la reserva: pagar ahora (con descuento) o después de la clase.
+        // Devuelve 'ahora', 'despues' o null si el alumno vuelve atrás.
+        async function elegirMomentoDePago() {
+            const html = `
+                <input type="hidden" id="pagoMomentoValue" value="" />
+                <p style="margin:0 0 12px; font-size:0.9rem; color:#333; text-align:center;">¿Cuándo querés pagar esta clase?</p>
+                <div class="mod-selector">
+                    <div class="mod-card pago-opcion" data-pago="ahora">
+                        <span class="pago-badge">-$${DESCUENTO_PAGO_RAPIDO} de descuento</span>
+                        <div class="mod-icon"><i class="fa-solid fa-bolt"></i></div>
+                        <div class="mod-title">Pagar ahora</div>
+                        <div class="mod-desc">Confirmamos tu reserva y te llevamos a Pagos.</div>
+                        <div class="mod-price ahorro">$${DESCUENTO_PAGO_RAPIDO} de descuento</div>
+                        <div class="mod-hint">Solo si pagás en este momento</div>
+                    </div>
+                    <div class="mod-card pago-opcion" data-pago="despues">
+                        <span class="pago-badge neutro">Precio normal</span>
+                        <div class="mod-icon"><i class="fa-solid fa-clock"></i></div>
+                        <div class="mod-title">Pagar después</div>
+                        <div class="mod-desc">Pagás al terminar la clase.</div>
+                        <div class="mod-price">Sin descuento</div>
+                        <div class="mod-hint">Precio normal de la clase</div>
+                    </div>
+                </div>
+            `;
+            const { isConfirmed, value } = await Swal.fire({
+                title: 'Elegí cómo pagar',
+                html,
+                customClass: { container: 'swal-modal-light' },
+                showCancelButton: true,
+                cancelButtonText: 'Volver',
+                confirmButtonText: 'Reservar',
+                confirmButtonColor: '#f3a661',
+                preConfirm: () => {
+                    const v = document.getElementById('pagoMomentoValue').value;
+                    if (!v) { Swal.showValidationMessage('Elegí una opción'); return false; }
+                    return v;
+                },
+                didOpen: () => {
+                    const cards = document.querySelectorAll('.pago-opcion');
+                    cards.forEach(card => {
+                        card.addEventListener('click', () => {
+                            cards.forEach(c => c.classList.remove('selected'));
+                            card.classList.add('selected');
+                            document.getElementById('pagoMomentoValue').value = card.dataset.pago;
+                            Swal.resetValidationMessage();
+                        });
+                    });
+                }
+            });
+            return isConfirmed ? value : null;
+        }
+
+        function swalPagoDeuda(options = {}) {
+            const { title, text, html, icon = 'error', background = '#1a1a1a', confirmButtonColor = '#f3a661', sinRedireccion = false, ...rest } = options;
+            const isError = icon === 'error';
+            const swalOptions = {
+                icon,
+                title,
+                text,
+                html,
+                background,
+                color: '#fff',
+                showCancelButton: isError,
+                confirmButtonColor,
+                cancelButtonColor: '#555',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                ...rest
+            };
+            if (isError) {
+                swalOptions.confirmButtonText = 'Pagar';
+                swalOptions.cancelButtonText = '¿Como Pagar?';
+            }
+            return Swal.fire(swalOptions).then(result => {
+                if (sinRedireccion) return result;
+                if (result.isConfirmed) {
+                    window.location.href = '../Pagos';
+                    return result;
+                }
+                const fueCanceladoPorBoton = result.dismiss === Swal.DismissReason.cancel;
+                if (fueCanceladoPorBoton) {
+                    window.location.href = '../Tutoriales.html';
+                }
+                return result;
+            });
+        }
+
+        function parseMontoAlumno(val) {
+            const raw = val != null && val !== ''
+                ? String(val).replace(/[^\d.-]/g, '')
+                : '0';
+            return parseFloat(raw) || 0;
+        }
+
+        function obtenerDeudasAlumno() {
+            const tomadas = parseMontoAlumno(Alumno?.dineroQueDebe);
+            const futuro = parseMontoAlumno(Alumno?.dineroDebeAFuturo);
+            return { tomadas, futuro, total: tomadas + futuro };
+        }
+
+        // Las clases a futuro solo se incluyen en el total del menú; los avisos y
+        // restricciones consideran únicamente la deuda de clases ya tomadas.
+        function obtenerMontoDeuda() {
+            return obtenerDeudasAlumno().tomadas;
+        }
+
+        function formatearMontoDeuda(monto) {
+            return '$' + monto.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+        }
+
+        function toggleDetalleDeuda() {
+            const card = document.getElementById('sb-deuda-card');
+            const toggle = document.getElementById('sb-deuda-toggle');
+            const detalle = document.getElementById('sb-deuda-detalle');
+            if (!card || !toggle || !detalle) return;
+            const expanded = card.classList.toggle('expanded');
+            toggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+            detalle.hidden = !expanded;
+        }
+
+        function textoHorarioReserva(h) {
+            if (h == null) return '';
+            if (typeof h === 'string') return h;
+            return h.fecha != null ? String(h.fecha) : '';
+        }
+
+        function cantidadHorasHorarioReserva(h) {
+            if (h == null || typeof h === 'string') return null;
+            const n = Number(h.cantidadHoras);
+            return Number.isFinite(n) && n > 0 ? n : null;
+        }
+
+        function codigoHorarioReserva(h) {
+            if (h == null || typeof h === 'string') return '';
+            const c = h.codigo;
+            return c != null && String(c).trim() !== '' ? String(c).trim() : '';
+        }
+
+        // Devuelve la lista de horarios reservados por el usuario (Alumno.horarios).
+        // Cada horario trae { fecha, codigo, cantidadHoras, hojaId, celdas, semana }
+        // donde "celdas" son las celdas a pintar y "semana" indica 0 = semana actual, 1 = semana siguiente.
+        function actualizarHorarios() {
+            return Alumno?.horarios || [];
+        }
+
+        // Devuelve un Set con las celdas ("B5", "D10", etc.) reservadas por el usuario
+        // para una semana en particular (0 = actual, 1 = siguiente), listas para pintar en la tabla.
+        function celdasPropiasDeLaSemana(semana) {
+            const celdas = new Set();
+            actualizarHorarios().forEach(h => {
+                if (h == null || typeof h === 'string') return;
+                const semanaHorario = Number(h.semana) || 0;
+                if (semanaHorario !== semana) return;
+                (Array.isArray(h.celdas) ? h.celdas : []).forEach(c => {
+                    if (c) celdas.add(String(c).toUpperCase());
+                });
+            });
+            return celdas;
+        }
+
+        function escapeAttr(s) {
+            return String(s)
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;')
+                .replace(/</g, '&lt;');
+        }
+
+        const TYC_HORARIOS_LS_KEY = 'tycHorariosVistoV2';
+        const RESERVA_PREFS_LS_PREFIX = 'reservaPrefs_';
+        let tycModalAbiertoEnConfirmacion = false;
+        let cancelacionEnCurso = false;
+
+        function clavePreferenciasReserva() {
+            const email = Alumno?.correoElectronico;
+            return email ? `${RESERVA_PREFS_LS_PREFIX}${email}` : `${RESERVA_PREFS_LS_PREFIX}anon`;
+        }
+
+        function cargarPreferenciasReserva() {
+            try {
+                const raw = localStorage.getItem(clavePreferenciasReserva());
+                if (!raw) return {};
+                const data = JSON.parse(raw);
+                return data && typeof data === 'object' ? data : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function guardarPreferenciasReserva(partial) {
+            try {
+                const actual = cargarPreferenciasReserva();
+                localStorage.setItem(clavePreferenciasReserva(), JSON.stringify({ ...actual, ...partial }));
+            } catch (e) {
+                console.warn('No se pudieron guardar preferencias de reserva:', e);
+            }
+        }
+
+        // Reintentos con backoff + timeout. OJO: solo usar esto con peticiones de
+        // LECTURA (GET / consultas). Reintentar un POST que reserva o escribe algo
+        // puede duplicar la reserva o el envío de un correo/WhatsApp si el primer
+        // intento en realidad sí llegó a buen puerto y solo tardó en responder.
+        async function fetchConReintentos(url, opciones = {}, intentos = 3, timeoutMs = 15000) {
+            let ultimoError;
+            for (let i = 0; i < intentos; i++) {
+                try {
+                    const { signal, ...opcionesSinSignal } = opciones;
+                    const response = await fetch(url, {
+                        ...opcionesSinSignal,
+                        signal: AbortSignal.timeout(timeoutMs)
+                    });
+                    if (!response.ok) {
+                        throw new Error(`El servidor respondió con código ${response.status}.`);
+                    }
+                    return response;
+                } catch (err) {
+                    ultimoError = err;
+                    if (i < intentos - 1) {
+                        await new Promise((r) => setTimeout(r, 1000 * (i + 1)));
+                    }
+                }
+            }
+            return solicitarReintentoPeticion(ultimoError, () => fetchConReintentos(url, opciones, intentos, timeoutMs));
+        }
+
+        async function solicitarReintentoPeticion(error, reintentar, mensaje = 'No se pudo completar la solicitud.') {
+            const detalle = error?.name === 'TimeoutError'
+                ? 'El servidor tardó demasiado en responder.'
+                : (error?.message || 'Puede haber un problema de conexión.');
+            const resultado = await Swal.fire({
+                icon: 'error',
+                title: 'No se pudo completar la solicitud',
+                html: `${mensaje}<br><small>${detalle}</small>`,
+                showCancelButton: true,
+                confirmButtonText: 'Volver a intentar',
+                cancelButtonText: 'Cerrar',
+                confirmButtonColor: '#f3a661',
+                cancelButtonColor: '#555',
+                background: '#1a1a1a',
+                color: '#fff'
+            });
+            if (!resultado.isConfirmed) throw error;
+            return reintentar();
+        }
+
+        // Para llamadas de FONDO (fire-and-forget) que el usuario no está esperando
+        // activamente: ping de despertar el backend, envío de WhatsApp, etc.
+        // A diferencia de fetchDirectoConReintento, esta NUNCA abre un Swal si falla
+        // (eso cerraría de golpe cualquier modal que el usuario tenga abierto en ese
+        // momento). Solo reintenta un par de veces en silencio y loguea el resultado.
+        async function fetchSilencioso(url, opciones = {}, intentos = 2, timeoutMs = 15000) {
+            let ultimoError;
+            for (let i = 0; i < intentos; i++) {
+                try {
+                    const { signal, ...opcionesSinSignal } = opciones;
+                    const response = await fetch(url, {
+                        ...opcionesSinSignal,
+                        signal: AbortSignal.timeout(timeoutMs)
+                    });
+                    return response;
+                } catch (err) {
+                    ultimoError = err;
+                    if (i < intentos - 1) {
+                        await new Promise((r) => setTimeout(r, 1000 * (i + 1)));
+                    }
+                }
+            }
+            throw ultimoError;
+        }
+
+        async function fetchDirectoConReintento(url, opciones = {}, mensaje, timeoutMs = 15000) {
+            try {
+                const { signal, ...opcionesSinSignal } = opciones;
+                const response = await fetch(url, {
+                    ...opcionesSinSignal,
+                    signal: AbortSignal.timeout(timeoutMs)
+                });
+                console.log('[Reserva] Respuesta HTTP:', {
+                    servidor: new URL(url).host,
+                    status: response.status,
+                    ok: response.ok,
+                    body: await response.clone().text()
+                });
+                if (!response.ok) {
+                    throw new Error(`El servidor respondió con código ${response.status}.`);
+                }
+                return response;
+            } catch (error) {
+                console.error('[Reserva] Error al comunicarse con el servidor:', {
+                    servidor: new URL(url).host,
+                    error
+                });
+                return solicitarReintentoPeticion(error, () => fetchDirectoConReintento(url, opciones, mensaje, timeoutMs), mensaje);
+            }
+        }
+
+        function yaVioTerminosHorarios() {
+            try { return localStorage.getItem(TYC_HORARIOS_LS_KEY) === '1'; } catch (e) { return false; }
+        }
+
+        function marcarTerminosHorariosVistos() {
+            try { localStorage.setItem(TYC_HORARIOS_LS_KEY, '1'); } catch (e) { console.warn('No se pudo guardar tycHorariosVistoV2:', e); }
+        }
+
+        function habilitarCheckboxTyCConfirmacion() {
+            const chk = document.getElementById('swal-acepto-tyc');
+            if (chk) chk.disabled = false;
+            const hint = document.getElementById('swal-tyc-hint');
+            if (hint) hint.textContent = 'Ya podés marcar la casilla para confirmar la reserva.';
+        }
+
+        function abrirModalTerminos(ev) {
+            if (ev) ev.preventDefault();
+            const el = document.getElementById('terms-modal');
+            if (!el) return;
+            tycModalAbiertoEnConfirmacion = true;
+            el.classList.add('is-open');
+            el.setAttribute('aria-hidden', 'false');
+        }
+
+        function cerrarModalTerminos() {
+            const el = document.getElementById('terms-modal');
+            if (!el) return;
+            const estabaAbierto = el.classList.contains('is-open');
+            el.classList.remove('is-open');
+            el.setAttribute('aria-hidden', 'true');
+            if (estabaAbierto && tycModalAbiertoEnConfirmacion) {
+                marcarTerminosHorariosVistos();
+                habilitarCheckboxTyCConfirmacion();
+            }
+        }
+
+        function abrirModalInfoConsulta(ev) {
+            if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+            const el = document.getElementById('consulta-info-modal');
+            if (!el) return;
+            el.classList.add('is-open');
+            el.setAttribute('aria-hidden', 'false');
+        }
+
+        function cerrarModalInfoConsulta() {
+            const el = document.getElementById('consulta-info-modal');
+            if (!el) return;
+            el.classList.remove('is-open');
+            el.setAttribute('aria-hidden', 'true');
+        }
+
+        function abrirConsultaDesdeHash() {
+            if (window.location.hash.toLowerCase() === '#consultas') {
+                abrirModalInfoConsulta();
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', abrirConsultaDesdeHash);
+        window.addEventListener('hashchange', abrirConsultaDesdeHash);
+
+        async function cancelarClase(codigo) {
+            if (cancelacionEnCurso) return;
+            if (!Alumno || !Alumno.correoElectronico || !codigo) {
+                return Swal.fire({
+                    icon: 'warning',
+                    title: 'No se puede cancelar',
+                    text: 'No hay código de clase o sesión. Volvé a iniciar sesión.',
+                    background: '#1a1a1a',
+                    color: '#fff'
+                });
+            }
+            const decisionReprogramacion = await Swal.fire({
+                title: '¿Vas a reprogramar esta clase?',
+                text: '¿La nueva fecha será durante esta misma semana calendario (de lunes a domingo)?',
+                icon: 'question',
+                showDenyButton: true,
+                showCancelButton: true,
+                confirmButtonText: 'Sí, dentro de esta semana',
+                denyButtonText: 'No, cancelar igual',
+                cancelButtonText: 'Volver',
+                confirmButtonColor: '#f3a661',
+                denyButtonColor: '#555',
+                background: '#151517',
+                color: '#fff'
+            });
+            if (decisionReprogramacion.isDismissed) return;
+            const reprogramaMismaSemana = decisionReprogramacion.isConfirmed;
+            const { isConfirmed, value: razonCancelacion } = await Swal.fire({
+                title: '¿Cancelar esta clase?',
+                html: `
+                    <p style="text-align: center;" class="cancel-tyc-intro">Recordá los términos y condiciones de cancelación antes de confirmar:</p>
+                    <p style="text-align: center;">${reprogramaMismaSemana ? 'Indicás que vas a reprogramar dentro de esta semana.' : 'Indicás que no vas a reprogramar dentro de esta semana.'}</p>
+                    <div class="cancel-tyc-list">
+                        <div class="cancel-tyc-row">
+                            <span class="cancel-tyc-dot ok"></span>
+                            <span class="cancel-tyc-label">Dos días antes o más<small>Respecto al día de la clase</small></span>
+                            <span class="cancel-tyc-pct ok">Sin costo</span>
+                        </div>
+                        <div class="cancel-tyc-row">
+                            <span class="cancel-tyc-dot mid"></span>
+                            <span class="cancel-tyc-label">El día anterior<small>Si reprogramás dentro de esta semana (lunes a domingo)</small></span>
+                            <span class="cancel-tyc-pct mid">25% del precio</span>
+                        </div>
+                        <div class="cancel-tyc-row">
+                            <span class="cancel-tyc-dot mid"></span>
+                            <span class="cancel-tyc-label">El día anterior<small>Si no reprogramás dentro de esta semana</small></span>
+                            <span class="cancel-tyc-pct mid">50% del precio</span>
+                        </div>
+                        <div class="cancel-tyc-row">
+                            <span class="cancel-tyc-dot full"></span>
+                            <span class="cancel-tyc-label">El mismo día<small>De la clase</small></span>
+                            <span class="cancel-tyc-pct full">100% del precio</span>
+                        </div>
+                    </div>
+                `,
+                input: 'textarea',
+                inputLabel: '¿Por qué cancelás la clase?',
+                inputPlaceholder: 'Escribí el motivo de la cancelación',
+                inputAttributes: {
+                    maxlength: 500,
+                    'aria-label': 'Razón de la cancelación'
+                },
+                inputValidator: (value) => {
+                    if (!value || !value.trim()) return 'Es necesario indicar una razón.';
+                },
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Sí, cancelar',
+                cancelButtonText: 'Volver',
+                confirmButtonColor: '#ff5f5f',
+                background: '#151517',
+                color: '#fff'
+            });
+            if (!isConfirmed) return;
+
+            const reservaCancelada = (Alumno.horarios || []).find(h => codigoHorarioReserva(h) === String(codigo).trim());
+            cancelacionEnCurso = true;
+            document.getElementById('loader-overlay').style.display = 'flex';
+            document.getElementById('loader-text').textContent = 'Cancelando clase...';
+            try {
+                const url = `${URLUsuarios}?funcion=cancelarReserva&correo=${encodeURIComponent(Alumno.correoElectronico)}&codigo=${encodeURIComponent(codigo)}&admin=${isAdmin}&reprogramaMismaSemana=${reprogramaMismaSemana}`;
+                const res = await fetchConReintentos(url);
+                const text = await res.text();
+                let data = {};
+                try {
+                    data = text ? JSON.parse(text) : {};
+                } catch {
+                    data = {};
+                }
+                const cancelacionFallida = data.error
+                    || data.ok === false
+                    || data.exito === false
+                    || data.exio === false;
+                if (cancelacionFallida) {
+                    document.getElementById('loader-overlay').style.display = 'none';
+                    return Swal.fire({
+                        icon: 'error',
+                        title: 'No se pudo cancelar',
+                        text: data.mensaje ? String(data.mensaje) : (data.error ? String(data.error) : 'Intentá de nuevo más tarde.'),
+                        background: '#1a1a1a',
+                        color: '#fff'
+                    });
+                }
+                if (data.exito !== true && !data.mensaje) {
+                    document.getElementById('loader-overlay').style.display = 'none';
+                    return Swal.fire({
+                        icon: 'error',
+                        title: 'No se pudo cancelar',
+                        text: 'Respuesta inesperada del servidor.',
+                        background: '#1a1a1a',
+                        color: '#fff'
+                    });
+                }
+                if (!res.ok && !data.sesion) {
+                    document.getElementById('loader-overlay').style.display = 'none';
+                    return Swal.fire({
+                        icon: 'error',
+                        title: 'Error del servidor',
+                        text: text.slice(0, 200) || `Código HTTP ${res.status}`,
+                        background: '#1a1a1a',
+                        color: '#fff'
+                    });
+                }
+                if (Alumno.contrasenia) {
+                    await actualizarDatos(Alumno.correoElectronico, Alumno.contrasenia);
+                }
+                let avisarPorWhatsapp = !isAdmin;
+                if (isAdmin) {
+                    const decisionWhatsapp = await Swal.fire({
+                        icon: 'question',
+                        title: '¿Avisar por WhatsApp?',
+                        text: 'La clase ya fue cancelada. ¿Querés enviarle un mensaje al usuario?',
+                        showCancelButton: true,
+                        confirmButtonText: 'Avisar por WhatsApp',
+                        cancelButtonText: 'No avisar',
+                        confirmButtonColor: '#25d366',
+                        cancelButtonColor: '#555',
+                        background: '#151517',
+                        color: '#fff'
+                    });
+                    avisarPorWhatsapp = decisionWhatsapp.isConfirmed;
+                }
+                if (avisarPorWhatsapp) {
+                    void enviarNotificacionCancelacion(Alumno.nombre, Alumno.telefono, textoHorarioReserva(reservaCancelada), razonCancelacion.trim(), data.costoCancelacion);
+                }
+                document.getElementById('loader-overlay').style.display = 'none';
+                const htmlCancelacion = data.mensaje
+                    ? `<div class="swal-cancel-msg" style="text-align: center;">${String(data.mensaje)}</div>`
+                    : undefined;
+                const showGoToPay = data?.cobroInteres || (data?.mensaje && (String(data.mensaje).toLowerCase().includes('debe') || String(data.mensaje).toLowerCase().includes('deuda')));
+                if (showGoToPay) {
+                    const resultPago = await swalPagoDeuda({
+                        icon: data.cobroInteres ? 'warning' : 'success',
+                        title: data.cobroInteres ? 'Cancelada con recargo' : 'Clase cancelada',
+                        html: htmlCancelacion,
+                        background: '#151517'
+                    });
+                    if (resultPago.isConfirmed || resultPago.dismiss === Swal.DismissReason.cancel) return;
+                } else {
+                    await Swal.fire({
+                        icon: 'success',
+                        title: 'Clase cancelada',
+                        html: htmlCancelacion,
+                        background: '#151517',
+                        color: '#fff',
+                        confirmButtonColor: '#f3a661'
+                    });
+                }
+           
+                location.reload();
+            } catch (err) {
+                document.getElementById('loader-overlay').style.display = 'none';
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error de conexión',
+                    text: err.message || 'Intentá de nuevo.',
+                    background: '#1a1a1a',
+                    color: '#fff'
+                });
+            } finally {
+                cancelacionEnCurso = false;
+            }
+        }
+        
+        if (!Alumno) {
+            Swal.fire({
+                title: '¡Bienvenido!',
+                text: 'Para reservar un horario primero debes ingresar a tu cuenta.',
+                icon: 'info',
+                background: '#151517',
+                color: '#fff',
+                showCancelButton: true,
+                confirmButtonText: '<i class="fa-solid fa-right-to-bracket"></i> Iniciar Sesión',
+                cancelButtonText: '<i class="fa-solid fa-user-plus"></i> Registrarse',
+                confirmButtonColor: '#f3a661',
+                cancelButtonColor: '#222',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                customClass: {
+                    container: 'swal-modal-blur-backdrop',
+                    confirmButton: 'btn-footer',
+                    cancelButton: 'btn-footer'
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    window.location.href = './Login/Login.html';
+                } else if (result.dismiss === Swal.DismissReason.cancel) {
+                    window.location.href = './Registro/Registro.html'; 
+                }
+            });
+            
+            Alumno = { nombre: "", cantidadDebe: 0, horarios: [] };
+        }
+        let weekOffset = 0, selectedSlots = [], cacheHorarios = { 0: null, 1: null };
+        let isAdmin = false;
+        let yaMostroHintMoverBarra = false;
+        let yaMostroHintUser = false;
+
+        function mostrarHintUserIcon() {
+            if (yaMostroHintUser) return;
+            yaMostroHintUser = true;
+            const cursor = document.getElementById('userHintCursor');
+            const icon = document.getElementById('userAccessBtn');
+            if (!cursor || !icon) return;
+            const rect = icon.getBoundingClientRect();
+            const targetX = rect.left + rect.width / 2;
+            const targetY = rect.top + rect.height / 2;
+            const startX = Math.min(window.innerWidth * 0.22, targetX - 80);
+            const startY = window.innerHeight * 0.22;
+            cursor.style.setProperty('--hint-start-x', startX + 'px');
+            cursor.style.setProperty('--hint-start-y', startY + 'px');
+            cursor.style.setProperty('--hint-target-x', targetX + 'px');
+            cursor.style.setProperty('--hint-target-y', targetY + 'px');
+            cursor.classList.remove('playing');
+            cursor.offsetHeight;
+            cursor.classList.add('playing');
+            cursor.removeAttribute('aria-hidden');
+            setTimeout(() => {
+                if (icon) {
+                    icon.classList.add('hint-destacado');
+                    setTimeout(() => icon.classList.remove('hint-destacado'), 600);
+                }
+            }, 1150);
+            const quitarAnim = () => {
+                cursor.classList.remove('playing');
+                cursor.setAttribute('aria-hidden', 'true');
+                cursor.removeEventListener('animationend', quitarAnim);
+            };
+            cursor.addEventListener('animationend', quitarAnim);
+        }
+
+        function mostrarHintMoverBarra() {
+            if (yaMostroHintMoverBarra) return;
+            yaMostroHintMoverBarra = true;
+            const barra = document.querySelector('#controlsOverlay .week-selector');
+            const cursor = document.getElementById('dragDemoCursor');
+            if (!barra || !cursor) return;
+            const rect = barra.getBoundingClientRect();
+            const startX = rect.left + rect.width / 2;
+            const startY = rect.top + rect.height / 2;
+            const dragX = 100, dragY = -22;
+            const endX = startX + dragX, endY = startY + dragY;
+            const midX = startX + dragX * 0.35, midY = startY + dragY * 0.35;
+            cursor.style.setProperty('--drag-start-x', startX + 'px');
+            cursor.style.setProperty('--drag-start-y', startY + 'px');
+            cursor.style.setProperty('--drag-mid-x', midX + 'px');
+            cursor.style.setProperty('--drag-mid-y', midY + 'px');
+            cursor.style.setProperty('--drag-end-x', endX + 'px');
+            cursor.style.setProperty('--drag-end-y', endY + 'px');
+            barra.style.setProperty('--bar-drag-x', dragX + 'px');
+            barra.style.setProperty('--bar-drag-y', dragY + 'px');
+            barra.classList.remove('hint-mover');
+            cursor.classList.remove('playing');
+            barra.offsetHeight;
+            cursor.offsetHeight;
+            barra.classList.add('hint-mover');
+            cursor.classList.add('playing');
+            cursor.removeAttribute('aria-hidden');
+            const quitarAnim = () => {
+                barra.classList.remove('hint-mover');
+                cursor.classList.remove('playing');
+                cursor.setAttribute('aria-hidden', 'true');
+                barra.removeEventListener('animationend', quitarAnim);
+            };
+            barra.addEventListener('animationend', quitarAnim);
+        }
+
+        function ocultarHintMoverBarra() {
+            const barra = document.querySelector('#controlsOverlay .week-selector');
+            const cursor = document.getElementById('dragDemoCursor');
+            if (barra) barra.classList.remove('hint-mover');
+            if (cursor) { cursor.classList.remove('playing'); cursor.setAttribute('aria-hidden', 'true'); }
+        }
+
+        const AVISO_PACK_KEY = 'avisoPackTerminadoFecha';
+
+        function mostrarAvisoPackTerminadoSiCorresponde() {
+            if (!Alumno || !Alumno.correoElectronico) return;
+            const fechaPago = Alumno.fechaPago;
+            const horasAFavor = Alumno.horasAFavor;
+            if (fechaPago == "NULL" || fechaPago == null || fechaPago == "" || horasAFavor > 0) return;
+            if (localStorage.getItem(AVISO_PACK_KEY) === String(fechaPago)) return;
+            localStorage.setItem(AVISO_PACK_KEY, String(fechaPago));
+            swalPagoDeuda({
+                icon: 'info',
+                title: 'Pack de horas finalizado',
+                text: 'Tu pack de horas ha terminado. Deberás abonar la clase individualmente.',
+                background: '#151517',
+                sinRedireccion: true
+            });
+        }
+
+        const RECORDATORIO_DEUDA_KEY = 'recordatorioDeudaHorarios';
+        const RECORDATORIO_DEUDA_ESPECIFICA_KEY = 'recordatorioDeudaEspecificaHorarios';
+
+        async function mostrarRecordatorioDeudaCorreosEspecificos() {
+            if (!Alumno?.correoElectronico) return;
+            if (!tienePermiso('verRecordatorioDeudaEspecifico', Alumno)) return;
+            if (obtenerMontoDeuda() <= 0) return;
+            if (sessionStorage.getItem(RECORDATORIO_DEUDA_ESPECIFICA_KEY)) return;
+            sessionStorage.setItem(RECORDATORIO_DEUDA_ESPECIFICA_KEY, '1');
+            await Swal.fire({
+                icon: 'warning',
+                title: 'Recordatorio de deuda',
+                html: `De clases ya tomadas: <strong>${formatearMontoDeuda(obtenerMontoDeuda())}</strong>. Por favor, regularice su situación.`,
+                background: '#1a1a1a',
+                color: '#fff',
+                confirmButtonText: 'Entendido',
+                confirmButtonColor: '#f3a661',
+                showCancelButton: true,
+                cancelButtonText: 'Ir a pagos',
+                cancelButtonColor: '#555',
+                allowOutsideClick: false,
+                allowEscapeKey: false
+            }).then((result) => {
+                if (result.dismiss === Swal.DismissReason.cancel) {
+                    window.location.href = '../Pagos';
+                }
+            });
+        }
+
+        async function mostrarRecordatorioDeudaAlEntrar() {
+            if (isAdmin || !Alumno?.correoElectronico) return;
+            if (!tienePermiso('verRecordatorioDeudaAlEntrar', Alumno)) return;
+            const monto = obtenerMontoDeuda();
+            if (monto <= 0) return;
+            if (sessionStorage.getItem(RECORDATORIO_DEUDA_KEY)) return;
+            sessionStorage.setItem(RECORDATORIO_DEUDA_KEY, '1');
+            await Swal.fire({
+                icon: 'warning',
+                title: 'Recordatorio de deuda',
+                html: `De clases ya tomadas: <strong>${formatearMontoDeuda(monto)}</strong>. Podés regularizarla desde la sección de pagos.`,
+                background: '#1a1a1a',
+                color: '#fff',
+                confirmButtonText: 'Pagar',
+                cancelButtonText: 'Cerrar',
+                confirmButtonColor: '#f3a661',
+                cancelButtonColor: '#555',
+                showConfirmButton: true,
+                showCancelButton: true,
+                allowOutsideClick: true,
+                allowEscapeKey: true,
+                reverseButtons: true
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    window.location.href = '../Pagos';
+                }
+            });
+        }
+
+        async function init() {
+            document.getElementById('loader-overlay').style.display = 'flex';
+            if (Alumno && Alumno.correoElectronico && Alumno.contrasenia) {
+                mostrarLoaderDatosSidebar();
+                void actualizarDatos(Alumno.correoElectronico, Alumno.contrasenia);
+            }
+            if(Alumno.admin === true) {
+                isAdmin = true;
+                const btnAdmin = document.getElementById('adminToggle');
+                btnAdmin.innerText = "MODO ADMIN ACTIVO";
+                btnAdmin.classList.add('active');
+            }
+
+            const hCol = document.getElementById('hoursCol');
+            hCol.innerHTML = '<div style="height:45px"></div>';
+            for (let h = 8; h <= 19; h++) {
+                const etiquetaHora = h === 8 ? '8:15' : `${h}:00`;
+                hCol.innerHTML += `<div class="hour-cell">${etiquetaHora}</div>`;
+            }
+            await Promise.all([fetchSemana(0), fetchSemana(1)]);
+            render();
+            document.getElementById('loader-overlay').style.display = 'none';
+            if (cacheHorarios[0]?.error || cacheHorarios[1]?.error) {
+                await Swal.fire({
+                    icon: 'error',
+                    title: 'No se pudo cargar la disponibilidad',
+                    text: 'No pudimos consultar qué horarios están ocupados. Los que ves ahora podrían no estar realmente libres. Recargá la página antes de reservar.',
+                    confirmButtonColor: '#f3a661',
+                    background: '#1a1a1a',
+                    color: '#fff'
+                });
+            }
+            await mostrarRecordatorioDeudaCorreosEspecificos();
+            await mostrarRecordatorioDeudaAlEntrar();
+            setTimeout(() => { if (!yaMostroHintUser) mostrarHintUserIcon(); }, 500);
+        }
+
+        function avisarErrorDatosDesactualizados() {
+            if (typeof Swal === 'undefined') return;
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'warning',
+                title: 'No se pudieron actualizar tus datos. Mostrando la última información guardada.',
+                showConfirmButton: false,
+                timer: 4500,
+                timerProgressBar: true,
+                background: '#1a1a1a',
+                color: '#fff'
+            });
+        }
+
+        async function actualizarDatos(correo, contrasenia) {
+            let urlFinal = `${URLUsuarios}?correo=${correo}&contrasenia=${contrasenia}&funcion=validarUsuario`;
+            try {
+                const response = await fetchConReintentos(urlFinal);
+                const data = await response.json();
+                if (data.sesion) {
+                    Alumno = data;
+                    localStorage.setItem('persona', JSON.stringify(data));
+                    localStorage.setItem('personaSemana', claveSemanaActual());
+                    actualizarInterfazSidebar();
+                    render();
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                avisarErrorDatosDesactualizados();
+            }
+            finally { ocultarLoaderDatosSidebar(); }
+        }
+
+        function mostrarLoaderDatosSidebar() {
+            document.getElementById('user-sidebar')?.classList.add('is-loading');
+            document.getElementById('sidebar-data-loader')?.classList.add('is-visible');
+        }
+
+        function ocultarLoaderDatosSidebar() {
+            document.getElementById('user-sidebar')?.classList.remove('is-loading');
+            document.getElementById('sidebar-data-loader')?.classList.remove('is-visible');
+        }
+
+        function actualizarInterfazSidebar() {
+            document.getElementById('user-initial').innerText = Alumno.nombre.charAt(0).toUpperCase();
+            document.getElementById('sb-nombre-completo').innerText = `${Alumno.nombre} ${Alumno.apellido}`;
+            document.getElementById('sb-correo').innerText = Alumno.correoElectronico;
+            const deudas = obtenerDeudasAlumno();
+            document.getElementById('sb-deuda').innerText = formatearMontoDeuda(deudas.total);
+            document.getElementById('sb-deuda-tomadas').innerText = formatearMontoDeuda(deudas.tomadas);
+            document.getElementById('sb-deuda-futuro').innerText = formatearMontoDeuda(deudas.futuro);
+            document.getElementById('sb-horas').innerText = Alumno.horasAFavor + " hs";
+            const packNum = Number(Alumno.pack);
+            const cardComparadas = document.getElementById('sb-horas-comparadas-card');
+            if (cardComparadas) {
+                const mostrarComparadas = Alumno.pack !== null && Alumno.pack !== '' && Number.isFinite(packNum) && packNum > 0;
+                cardComparadas.hidden = !mostrarComparadas;
+                if (mostrarComparadas) document.getElementById('sb-horas-comparadas').innerText = packNum + " hs";
+            }
+            const container = document.getElementById('sb-lista-horarios');
+            const lista = Alumno.horarios || [];
+            const totalHorasReservadas = lista.reduce((acc, h) => acc + (cantidadHorasHorarioReserva(h) || 0), 0);
+            const labelHorarios = document.getElementById('sb-horarios-label');
+            if (labelHorarios) {
+                labelHorarios.textContent = totalHorasReservadas > 0
+                    ? `Mis Horarios Reservados (${totalHorasReservadas} hs)`
+                    : 'Mis Horarios Reservados';
+            }
+            container.innerHTML = lista.length > 0 
+                ? lista.map(h => {
+                    const texto = textoHorarioReserva(h);
+                    const cod = codigoHorarioReserva(h);
+                    const cantHoras = cantidadHorasHorarioReserva(h);
+                    const textoHoras = cantHoras
+                        ? `<span class="horario-item-horas">${cantHoras} ${cantHoras === 1 ? 'hora' : 'horas'}</span>`
+                        : '';
+                    const btnCancel = cod
+                        ? `<button type="button" class="horario-item-cancel" data-codigo="${escapeAttr(cod)}" title="Cancelar esta reserva">Cancelar reserva</button>`
+                        : '';
+                    return `<div class="horario-item">
+                        <div class="horario-item-icon" aria-hidden="true"><i class="fa-regular fa-calendar-check"></i></div>
+                        <div class="horario-item-body">
+                            <div class="horario-item-meta">
+                                <p class="horario-item-fecha">${texto}</p>
+                                ${textoHoras}
+                            </div>
+                            ${btnCancel}
+                        </div>
+                    </div>`;
+                }).join('')
+                : `<div class="horario-item horario-item--empty">
+                    <div class="horario-item-icon" aria-hidden="true"><i class="fa-regular fa-calendar-xmark"></i></div>
+                    <div class="horario-item-body"><p class="horario-item-fecha">Sin turnos reservados</p></div>
+                </div>`;
+        }
+
+        function mostrarToastAdmin(activado) {
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: activado ? 'success' : 'info',
+                title: activado ? 'Admin activado' : 'Admin desactivado',
+                showConfirmButton: false,
+                timer: 2800,
+                timerProgressBar: true,
+                background: '#151517',
+                color: '#fff',
+                iconColor: '#f3a661'
+            });
+        }
+
+        async function toggleAdmin() {
+            if(isAdmin) {
+                isAdmin = false;
+                document.getElementById('adminToggle').innerText = "Habilitar Admin";
+                document.getElementById('adminToggle').classList.remove('active');
+                mostrarToastAdmin(false);
+                render();
+                return;
+            }
+            const { value: pass } = await Swal.fire({ 
+                title: 'Contraseña Admin', 
+                input: 'password', 
+                confirmButtonColor: '#f3a661'
+            });
+            if (pass === 'admin123') {
+                isAdmin = true;
+                document.getElementById('adminToggle').innerText = "MODO ADMIN ACTIVO";
+                document.getElementById('adminToggle').classList.add('active');
+                mostrarToastAdmin(true);
+                render();
+            } else if (pass) {
+                Swal.fire({ icon: 'error', title: 'Incorrecta' });
+            }
+        }
+
+        function logout() {
+            localStorage.clear();
+            sessionStorage.clear();
+            window.location.href = './Login/Login.html';
+        }
+
+        // Normaliza la respuesta del servidor para celdasOcupadas. Acepta tanto el formato
+        // viejo (array de strings, ej "C3") como el nuevo (array de objetos { celda, alumno }).
+        // Devuelve los códigos de celda ocupada y un mapa celda -> nombre de alumno.
+        function normalizarCeldasOcupadas(data) {
+            const codigos = [];
+            const alumnos = {};
+            (Array.isArray(data) ? data : []).forEach(item => {
+                if (!item) return;
+                if (typeof item === 'string') {
+                    codigos.push(item.toUpperCase());
+                } else if (typeof item === 'object' && item.celda) {
+                    const cod = String(item.celda).toUpperCase();
+                    codigos.push(cod);
+                    if (item.alumno) alumnos[cod] = item.alumno;
+                }
+            });
+            return { codigos, alumnos };
+        }
+
+        async function fetchSemana(off) {
+            try {
+                const res = await fetchConReintentos(`${URLHorarios}?funcion=celdasOcupadas&numeroHoja=${off}`);
+                const data = await res.json();
+                const correo = Alumno?.correoElectronico ?? '';
+                const { codigos, alumnos } = normalizarCeldasOcupadas(data[1] ?? []);
+                cacheHorarios[off] = {
+                    celdas: aplicarPersonalizados(correo, off, codigos),
+                    alumnos,
+                    error: false
+                };
+            } catch (e) {
+                // Importante: si esto falla no sabemos qué celdas están ocupadas de
+                // verdad. Se marca error:true para poder avisar en vez de mostrar
+                // la semana como si estuviera toda libre (eso llevaría a que el
+                // usuario elija un horario ya tomado sin enterarse hasta confirmar).
+                console.error(`[fetchSemana] No se pudo traer la semana ${off}:`, e);
+                cacheHorarios[off] = { celdas: [], alumnos: {}, error: true };
+            }
+        }
+
+        function render() {
+            const container = document.getElementById('daysContainer');
+            container.innerHTML = '';
+            const now = new Date();
+            const limit12 = new Date(now.getTime() + (12 * 60 * 60 * 1000));
+            const monday = new Date(now);
+            const daysToMonday = (now.getDay() === 0) ? 1 : (1 - now.getDay());
+            monday.setDate(now.getDate() + daysToMonday + (weekOffset * 7));
+            monday.setHours(0,0,0,0);
+
+            const cacheSemana = cacheHorarios[weekOffset] || {};
+            const celdasOcupadas = cacheSemana.celdas || [];
+            const alumnosPorCelda = cacheSemana.alumnos || {};
+            const misCeldas = celdasPropiasDeLaSemana(weekOffset);
+            const puedeFinDeSemana = tieneAccesoFinDeSemana();
+            container.classList.toggle('weekend-enabled', puedeFinDeSemana);
+            const letras = puedeFinDeSemana ? ['B', 'C', 'D', 'E', 'F', 'G', 'H'] : ['B', 'C', 'D', 'E', 'F'];
+            const nombresDias = puedeFinDeSemana ? ['LUN', 'MAR', 'MIE', 'JUE', 'VIE', 'SÁB', 'DOM'] : ['LUN', 'MAR', 'MIE', 'JUE', 'VIE'];
+
+            letras.forEach((letra, i) => {
+                const colDate = new Date(monday);
+                colDate.setDate(monday.getDate() + i);
+                const isoDate = colDate.toISOString().split('T')[0];
+                const col = document.createElement('div');
+                col.className = 'day-column';
+                col.innerHTML = `<div class="day-header"><span style="font-size:0.6rem; color:var(--primary); font-weight:800">${nombresDias[i]}</span><span style="font-size:0.7rem">${colDate.getDate()}/${(colDate.getMonth()+1).toString().padStart(2,'0')}</span></div>`;
+
+                for (let h = 8; h <= 19; h++) {
+                    const horaSlot = h === 8 ? '08:15' : `${h.toString().padStart(2, '0')}:00`;
+                    const fullId = `${isoDate} ${horaSlot}`;
+                    const slotTime = new Date(`${isoDate}T${horaSlot}:00`);
+                    const cellCode = `${letra}${h-5}`;
+                    const isOccupied = celdasOcupadas.includes(cellCode);
+                    const isMine = misCeldas.has(cellCode);
+                    const nombreAlumno = alumnosPorCelda[cellCode];
+                    const slot = document.createElement('div');
+                    slot.className = `slot ${isOccupied && !isMine ? 'occupied' : ''} ${isMine ? 'mine' : ''} ${selectedSlots.includes(fullId) ? 'selected' : ''} ${isAdmin && isOccupied && nombreAlumno ? 'has-student-name' : ''}`;
+                    if (isMine) slot.title = 'Ya tenés esta clase reservada';
+                    if (isAdmin && isOccupied && nombreAlumno) {
+                        slot.title = nombreAlumno;
+                        slot.innerHTML = `<span class="admin-student-name">${nombreAlumno}</span>`;
+                    }
+                    
+                    slot.onclick = () => {
+                        if (isMine && !isAdmin) return Swal.fire({ icon: 'info', title: 'Ya es tu reserva', text: 'Esta clase ya está reservada por vos. Podés cancelarla desde tu perfil si lo necesitás.', background: '#1a1a1a', color: '#fff' });
+                        if (isOccupied && !isAdmin) return Swal.fire({ icon: 'error', title: 'Turno Ocupado', text: 'Esta hora ya ha sido reservada.', background: '#1a1a1a', color: '#fff' });
+                        if (!isAdmin && slotTime < limit12 && !tienePermiso('reservarSinAnticipacion12h', Alumno)) {
+                            return Swal.fire({ icon: 'info', title: 'Plazo de anticipación', html: 'Las reservas deben realizarse con un <b>mínimo de 12 horas de antelación</b>.', background: '#1a1a1a', color: '#fff' });
+                        }
+                        if (selectedSlots.includes(fullId)) {
+                            selectedSlots = selectedSlots.filter(s => s !== fullId);
+                            slot.classList.remove('selected');
+                            if (selectedSlots.length === 0) ocultarHintMoverBarra();
+                        } else {
+                            const fechaSlot = fechaDeSlot(fullId);
+                            const horasEseDia = selectedSlots.filter(s => fechaDeSlot(s) === fechaSlot).length;
+                            if (!isAdmin && horasEseDia >= 3 && !tienePermiso('superarLimiteHorasPorDia', Alumno)) {
+                                return Swal.fire({
+                                    icon: 'error',
+                                    title: 'Límite diario',
+                                    text: 'Solo podés reservar hasta 3 horas por día.',
+                                    background: '#1a1a1a',
+                                    color: '#fff'
+                                });
+                            }
+                            const slotsConNuevo = [...selectedSlots, fullId];
+                            if (!isAdmin && superaLimiteClasesImpagas(slotsConNuevo)) {
+                                return swalPagoDeuda({
+                                    icon: 'error',
+                                    title: 'Límite de reservas sin pack',
+                                    text: MSG_LIMITE_RESERVAS_SIN_PACK
+                                });
+                            }
+                            if (selectedSlots.length === 0) mostrarAvisoPackTerminadoSiCorresponde();
+                            selectedSlots.push(fullId);
+                            slot.classList.add('selected');
+                            if (horaSlot === '08:15') {
+                                Swal.fire({
+                                    icon: 'info',
+                                    title: 'Horario especial',
+                                    text: 'Esta clase arranca 15 minutos desfasada y dura hasta las 9:15.',
+                                    background: '#1a1a1a',
+                                    color: '#fff'
+                                });
+                            }
+                            if (selectedSlots.length === 1 && !yaMostroHintMoverBarra) mostrarHintMoverBarra();
+                        }
+                        const btn = document.getElementById('btnConfirm');
+                        btn.style.display = selectedSlots.length > 0 ? 'block' : 'none';
+                        btn.innerText = `RESERVAR (${selectedSlots.length})`;
+                    };
+                    col.appendChild(slot);
+                }
+                container.appendChild(col);
+            });
+        }
+
+        function calcularMensaje(data) {
+            let msg = "";
+            if (data.faltantes) {
+                let textoFaltantes = Array.isArray(data.faltantes) ? data.faltantes.join(', ') : data.faltantes;
+                msg += `<br>${textoFaltantes}<br><br>`;
+            }
+            if (data.deudores) {
+                let textoDeudores = Array.isArray(data.deudores) ? data.deudores.join(', ') : data.deudores;
+                msg += `<br>${textoDeudores}`;
+            }
+            if(data.impagas){
+                let textoDeudores = Array.isArray(data.deudores) ? data.impagas.join(', ') : data.impagas;
+                msg += `<br>${textoDeudores}`;
+            }
+            return msg;
+        }
+
+        function mostrarAvisoSoloConsulta() {
+            if (document.getElementById('solo-consulta-overlay')) return;
+            const overlay = document.createElement('div');
+            overlay.id = 'solo-consulta-overlay';
+            overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:20000; display:flex; align-items:center; justify-content:center; padding:16px;';
+            overlay.innerHTML = `
+                <div style="background:#1a1a1a; color:#fff; border-radius:14px; max-width:380px; width:100%; padding:26px 22px; text-align:center; box-shadow:0 12px 40px rgba(0,0,0,0.6); border:1px solid rgba(255,255,255,0.08);">
+                    <div style="font-size:2.4rem; margin-bottom:10px;">ℹ️</div>
+                    <h3 style="margin:0 0 12px; font-size:1.15rem; color:#fff;">Solo clases de consulta</h3>
+                    <p style="margin:0 0 20px; font-size:0.9rem; line-height:1.45; color:#ddd;">Solamente hay disponibles <strong>clases de consulta</strong>.<br><br>Para reservar, marcá la opción <strong>"Voy a realizar una Clase de Consulta"</strong>.</p>
+                    <button type="button" id="solo-consulta-ok-btn" style="background:#f3a661; color:#1a1a1a; border:none; border-radius:8px; padding:10px 26px; font-weight:700; font-size:0.9rem; cursor:pointer;">Entendido</button>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+            const cerrar = () => overlay.remove();
+            overlay.querySelector('#solo-consulta-ok-btn').addEventListener('click', cerrar);
+            overlay.addEventListener('click', (ev) => { if (ev.target === overlay) cerrar(); });
+        }
+
+        async function gestionarReserva() {
+            const horarios18Sin17 = diasConHorario18Sin17(selectedSlots);
+            if (horarios18Sin17.length > 0) {
+                return Swal.fire({
+                    icon: 'warning',
+                    title: 'Horario requerido',
+                    text: 'Toda reserva de las 18:00 debe estar acompañada por las 17:00 del mismo día.',
+                    background: '#1a1a1a',
+                    color: '#fff'
+                });
+            }
+
+            if (!isAdmin) {
+                const porDia = contarHorasPorDia(selectedSlots);
+                if (Object.values(porDia).some(h => h > 3)) {
+                    return Swal.fire({
+                        icon: 'error',
+                        title: 'Límite diario',
+                        text: 'Solo podés reservar hasta 3 horas por día.',
+                        background: '#1a1a1a',
+                        color: '#fff'
+                    });
+                }
+                if (superaLimiteClasesImpagas(selectedSlots)) {
+                    return swalPagoDeuda({
+                        icon: 'error',
+                        title: 'Límite de reservas sin pack',
+                        text: MSG_LIMITE_RESERVAS_SIN_PACK
+                    });
+                }
+                if (superaHorasDisponiblesEnPack(selectedSlots)) {
+                    const horasAFavor = Number(Alumno.horasAFavor) || 0;
+                    const nHorasReserva = selectedSlots.length;
+                    const avisoPack = await Swal.fire({
+                        icon: 'warning',
+                        title: 'Cantidad de horas en el pack insuficientes',
+                        html: `Tenés <strong>${horasAFavor}</strong> ${horasAFavor === 1 ? 'hora' : 'horas'} a favor en tu pack y seleccionaste <strong>${nHorasReserva}</strong>. Deberás abonar el valor de las clases individualmente.`,
+                        background: '#1a1a1a',
+                        color: '#fff',
+                        showCancelButton: true,
+                        confirmButtonText: 'Continuar',
+                        cancelButtonText: 'Cancelar',
+                        confirmButtonColor: '#f3a661'
+                    });
+                    if (!avisoPack.isConfirmed) return;
+                }
+            }
+
+            // --- Validaciones de deuda unificadas a través del motor de permisos ---
+            // (antes eran 5 bloques sueltos con las mismas reglas repetidas;
+            // ahora cada restricción se resuelve con tienePermiso() según
+            // permisos.js / permisosPorCondicionPago.js / permisosPorCorreo.js)
+
+            const deudaClasesTomadas = obtenerMontoDeuda();
+            if (!isAdmin && deudaClasesTomadas > 0 && !tienePermiso('reservarConDeudaDeDinero', Alumno)) {
+                return swalPagoDeuda({
+                    icon: 'error',
+                    title: 'Permiso Denegado',
+                    text: `De clases ya tomadas: ${formatearMontoDeuda(deudaClasesTomadas)}. No podés reservar nuevos horarios hasta regularizar esa deuda.`,
+                    confirmButtonColor: '#ff5f5f'
+                });
+            }
+
+            if (!isAdmin && deudaClasesTomadas > 0 && Number(Alumno.cantidadDebe) >= 2 && !tienePermiso('reservarConClasesPendientes', Alumno)) {
+                return swalPagoDeuda({
+                    icon: 'error',
+                    title: 'Permiso Denegado',
+                    text: `De clases ya tomadas: ${formatearMontoDeuda(deudaClasesTomadas)}. No podés reservar nuevos horarios porque tenés 2 o más clases pendientes de pago.`,
+                    confirmButtonColor: '#ff5f5f'
+                });
+            }
+
+            if (!isAdmin && deudaClasesTomadas > 0 && Number(Alumno.cantidadDebe) >= 2 && Number(Alumno.deudaMasVieja) > 6 && !tienePermiso('reservarConClasesPendientesAntiguas', Alumno)) {
+                return swalPagoDeuda({
+                    icon: 'error',
+                    title: 'Permiso Denegado',
+                    text: `De clases ya tomadas: ${formatearMontoDeuda(deudaClasesTomadas)}. No podés reservar nuevos horarios porque tenés 2 o más clases pendientes de pago desde hace más de una semana.`,
+                    confirmButtonColor: '#ff5f5f'
+                });
+            }
+
+            if (!isAdmin && tienePermiso('verAvisoInteresPorDeuda', Alumno)) {
+                if (deudaClasesTomadas > 0 && localStorage.getItem("avisoDeuda") == undefined) {
+                    const avisoDeuda = await swalPagoDeuda({
+                        icon: 'warning',
+                        title: 'Cuidado, tenés deuda pendiente',
+                        html: `De clases ya tomadas: <strong>${formatearMontoDeuda(deudaClasesTomadas)}</strong>. Podés seguir sacando horarios, pero <strong>se te están cobrando intereses por día</strong>.`,
+                        showCancelButton: true,
+                        confirmButtonText: 'Ir a pagar',
+                        cancelButtonText: 'OK',
+                        allowOutsideClick: true,
+                        showCloseButton: true,
+                        sinRedireccion: true
+                    });
+                    localStorage.setItem("avisoDeuda", "true");
+                    if (avisoDeuda.isConfirmed) {
+                        window.location.href = '../Pagos';
+                        return;
+                    }
+                    // "OK", el botón de cerrar o un click afuera solo cierran el aviso
+                    // y dejan que el alumno siga sacando turnos con normalidad.
+                }
+            }
+
+            const prefsReserva = cargarPreferenciasReserva();
+            const nHoras = selectedSlots.length;
+            const precioInd = calcularPrecioIndividualReserva(selectedSlots);
+            const precioGrpHora = PRECIOS.grupal.precioPorHora * nHoras;
+
+            const mostrarBadgeNuevo = CORREOS_PRECIOS_ACTUALIZADOS.includes(Alumno?.correoElectronico);
+            const badgeNuevo = mostrarBadgeNuevo ? '<span class="badge-nuevo">nuevo!</span>' : '';
+
+            const htmlModalidad = `
+                <input type="hidden" id="modValue" value="" />
+                <div class="mod-selector">
+                    <div class="mod-card" data-mod="individual" id="card-individual">
+                        <div class="mod-icon"><i class="fa-solid fa-user"></i></div>
+                        <div class="mod-title">Individual</div>
+                        <div class="mod-desc">Clase solo para vos</div>
+                        <div class="mod-price">$${precioInd} ${badgeNuevo}</div>
+                        <div class="mod-hint">${nHoras} ${nHoras === 1 ? 'hora' : 'horas'} seleccionada${nHoras > 1 ? 's' : ''}</div>
+                    </div>
+                    <div class="mod-card" data-mod="grupal" id="card-grupal">
+                        <div class="mod-icon"><i class="fa-solid fa-users"></i></div>
+                        <div class="mod-title">Grupal</div>
+                        <div class="mod-desc">Varios integrantes, precio por persona</div>
+                        <div class="mod-price">$${precioGrpHora} c/u ${badgeNuevo}</div>
+                        <div class="mod-hint">Mín. 2 horas · desde 2 personas</div>
+                    </div>
+                </div>
+            `;
+
+            const { value: mod } = await Swal.fire({
+                title: 'Elegí la modalidad',
+                html: htmlModalidad,
+                customClass: { container: 'swal-modal-light' },
+                showCancelButton: true,
+                cancelButtonText: 'Cancelar',
+                confirmButtonText: 'Continuar',
+                confirmButtonColor: '#f3a661',
+                preConfirm: () => {
+                    const v = document.getElementById('modValue').value;
+                    if (!v) { Swal.showValidationMessage('Elegí una opción'); return false; }
+                    return v;
+                },
+                didOpen: () => {
+                    const cards = document.querySelectorAll('.mod-card');
+                    cards.forEach(card => {
+                        card.addEventListener('click', () => {
+                            cards.forEach(c => c.classList.remove('selected'));
+                            card.classList.add('selected');
+                            document.getElementById('modValue').value = card.dataset.mod;
+                        });
+                    });
+                    if (prefsReserva.modalidad) {
+                        const guardada = document.querySelector(`.mod-card[data-mod="${prefsReserva.modalidad}"]`);
+                        if (guardada) {
+                            cards.forEach(c => c.classList.remove('selected'));
+                            guardada.classList.add('selected');
+                            document.getElementById('modValue').value = prefsReserva.modalidad;
+                        }
+                    }
+                }
+            });
+
+            if (!mod) return;
+            guardarPreferenciasReserva({ modalidad: mod });
+            if (!isAdmin && mod === 'grupal' && selectedSlots.length < 2) return Swal.fire({ icon: 'warning', title: 'Atención', text: 'Mínimo 2 horas para grupales.' });
+
+            let integrantes = [Alumno.correoElectronico]; 
+            let precioTotal = calcularPrecioIndividualReserva(selectedSlots);
+            let precioPorPersona = precioTotal;
+
+            if (mod === 'grupal') {
+                const { value: cant } = await Swal.fire({
+                    title: 'Numero de Integrantes',
+                    html:'Cantidad incluyendote',
+                    input: 'number',
+                    inputAttributes: { min: 2 },
+                    inputValue: prefsReserva.numIntegrantes ? String(prefsReserva.numIntegrantes) : '',
+                    confirmButtonColor: '#f3a661'
+                });
+
+                if (!cant) return;
+
+                const numIntegrantes = Math.max(2, parseInt(cant, 10) || 2);
+
+                for (let i = 1; i < numIntegrantes; i++) {
+
+                    const { value: email } = await Swal.fire({
+                        title: `Email integrante ${i+1}`,
+                        input: 'email',
+                        inputValue: (prefsReserva.emailsIntegrantes && prefsReserva.emailsIntegrantes[i - 1]) || '',
+                        confirmButtonColor: '#f3a661',
+                        inputValidator: (value) => {
+                            if (!value) {
+                                return 'Debes ingresar un correo';
+                            }
+
+                            if (value === Alumno.correoElectronico) {
+                                return 'No puedes ingresar tu propio correo como integrante (ya fue considerado)';
+                            }
+
+                            if (integrantes.includes(value)) {
+                                return 'Ese correo ya fue ingresado';
+                            }
+
+                            return null;
+                        }
+                    });
+
+                    if (!email) return;
+
+                    integrantes.push(email);
+                }
+
+                guardarPreferenciasReserva({
+                    numIntegrantes,
+                    emailsIntegrantes: integrantes.slice(1)
+                });
+
+                document.getElementById('loader-overlay').style.display = 'flex';
+                document.getElementById('loader-text').textContent = 'Validando integrantes...';
+                try {
+                    const urlVerif = `${URLUsuarios}?funcion=verificarCorreos&correos=${encodeURIComponent(JSON.stringify(integrantes))}`;
+                    const resVerif = await fetchConReintentos(urlVerif);
+                    const dataVerif = await resVerif.json();
+                    if (dataVerif.error && dataVerif.error !== false) {
+                        document.getElementById('loader-overlay').style.display = 'none';
+                        if (dataVerif.faltantes) {
+                            return Swal.fire({ icon: 'error', title: 'Verificar Integrantes', html: calcularMensaje(dataVerif) });
+                        }
+                        return swalPagoDeuda({
+                            icon: 'error',
+                            title: 'Deuda Pendiente',
+                            html: `De clases ya tomadas: <strong>${formatearMontoDeuda(obtenerMontoDeuda())}</strong>.${calcularMensaje(dataVerif)}`
+                        });
+                    }
+                } catch (err) {
+                    document.getElementById('loader-overlay').style.display = 'none';
+                    return Swal.fire({ icon: 'error', title: 'Error de conexión', text: 'No se pudo validar los correos.' });
+                } finally {
+                    document.getElementById('loader-overlay').style.display = 'none';
+                }
+                precioPorPersona = PRECIOS.grupal.precioPorHora * selectedSlots.length;
+                precioTotal = precioPorPersona * integrantes.length;
+            }
+
+            const precioTPValor = (() => {
+                const precioTP2h = mod === 'grupal'
+                    ? PRECIOS.tp?.grupal ?? PRECIOS.tp?.individual ?? 0
+                    : PRECIOS.tp?.individual ?? 0;
+                return selectedSlots.length === 3
+                    ? Math.round(precioTP2h / 2 * 3)
+                    : precioTP2h;
+            })();
+            const precioConsultaValor = (mod === 'grupal' ? PRECIOS.grupal.consulta1h : PRECIOS.individual.consulta1h) * selectedSlots.length;
+            const totalFinalTP = precioTPValor;
+            const totalFinalConsulta = precioConsultaValor;
+            const formatearPrecioFinal = (monto) => {
+                const leyenda = mod === 'grupal' ? 'Precio por persona' : 'Precio final';
+                return ' <span class="diff-amount" style="display:none; font-weight:700;">(' + leyenda + ': ' + formatearMontoDeuda(monto) + ')</span>';
+            };
+            window.actualizarVisibilidadDiff = function(checkbox) {
+                if (!checkbox) return;
+                const diffSpan = checkbox.parentElement.querySelector('.diff-amount');
+                if (diffSpan) diffSpan.style.display = checkbox.checked ? 'inline' : 'none';
+            };
+
+            function buildHtmlMateria() {
+                const subrowStyle = 'display:none; align-items:center; gap:8px; margin-top:10px; padding:8px 10px; border-radius:8px; cursor:pointer;';
+                const checkStyle = 'width:15px; height:15px; accent-color:#f3a661; cursor:pointer; flex-shrink:0;';
+                const labelStyle = 'font-size:0.8rem; color:#4a3520; font-weight:600; line-height:1.2;';
+                const cards = MATERIAS_RESERVA.map((m, i) => {
+                    const tpSubrow = '<label class="tp-subrow materia-subrow" style="' + subrowStyle + ' background:rgba(243,166,97,0.13); border:1px solid rgba(243,166,97,0.30);" onclick="event.stopPropagation()"><input type="checkbox" class="tp-check" data-tp-idx="' + i + '" style="' + checkStyle + '" onchange="actualizarVisibilidadDiff(this)"><span style="' + labelStyle + '">Voy a hacer un Trabajo Pr\u00e1ctico' + formatearPrecioFinal(totalFinalTP) + '</span></label>';
+                    const consultaSubrow = '<label class="consulta-subrow materia-subrow" style="' + subrowStyle + ' background:rgba(240,228,1,0.15); border:1px solid rgba(240,228,1,0.45);" onclick="event.stopPropagation()"><input type="checkbox" class="consulta-check" data-consulta-idx="' + i + '" style="' + checkStyle + '" onchange="actualizarVisibilidadDiff(this)"><span style="' + labelStyle + '">Voy a realizar una Clase de Consulta' + formatearPrecioFinal(totalFinalConsulta) + '</span><button type="button" class="consulta-info-trigger" onclick="abrirModalInfoConsulta(event)" aria-label="¿Qué es una clase de consulta?">¿Qué son?</button></label>';
+                    return '<div class="mod-card materia-card" data-materia-idx="' + i + '" style="max-width:none; min-width:0; text-align:left; padding-bottom:10px;"><div class="mod-title" style="font-size:0.85rem; line-height:1.35;">' + m + '</div>' + tpSubrow + consultaSubrow + '</div>';
+                }).join('');
+                return '<input type="hidden" id="materiaValue" value="" /><p style="margin:0 0 12px; font-size:0.9rem; color:#333; text-align:center;">\u00bfA qu\u00e9 materia vas a asistir?</p><div class="mod-selector" style="flex-direction:column; width:100%; gap:10px;">' + cards + '</div>';
+            }
+            const htmlMateria = buildHtmlMateria();
+
+            const { value: materiaResult } = await Swal.fire({
+                title: 'Materia',
+                html: htmlMateria,
+                customClass: { container: 'swal-modal-light' },
+                showCancelButton: true,
+                cancelButtonText: 'Cancelar',
+                confirmButtonText: 'Continuar',
+                confirmButtonColor: '#f3a661',
+                preConfirm: () => {
+                    const v = document.getElementById('materiaValue').value;
+                    if (!v) { Swal.showValidationMessage('Elegí una materia'); return false; }
+                    const selectedCard = document.querySelector('.materia-card.selected');
+                    const esTP = selectedCard?.querySelector('.tp-check')?.checked || false;
+                    const esConsulta = selectedCard?.querySelector('.consulta-check')?.checked || false;
+                    if (esTP && esConsulta) {
+                        Swal.showValidationMessage('Elegí solo una opción: Trabajo Práctico o Clase de Consulta');
+                        return false;
+                    }
+                    if (!isAdmin && typeof soloPuedeReservarConsultas === 'function' && soloPuedeReservarConsultas(Alumno) && !esConsulta) {
+                        mostrarAvisoSoloConsulta();
+                        return false;
+                    }
+                    return { materia: v, esTP, esConsulta };
+                },
+                didOpen: () => {
+                    const actualizarSubrowsMateria = (card) => {
+                        const tpSub = card?.querySelector('.tp-subrow');
+                        const consultaSub = card?.querySelector('.consulta-subrow');
+                        if (tpSub) tpSub.style.display = selectedSlots.length >= 2 ? 'flex' : 'none';
+                        if (consultaSub) consultaSub.style.display = 'flex';
+                    };
+                    const seleccionarCard = (card) => {
+                        document.querySelectorAll('.materia-card').forEach(c => {
+                            c.classList.remove('selected');
+                            c.querySelectorAll('.materia-subrow').forEach(sub => { sub.style.display = 'none'; });
+                        });
+                        card.classList.add('selected');
+                        actualizarSubrowsMateria(card);
+                        const idx = parseInt(card.getAttribute('data-materia-idx'), 10);
+                        document.getElementById('materiaValue').value = MATERIAS_RESERVA[idx] || '';
+                    };
+                    document.querySelectorAll('.materia-card').forEach(card => {
+                        card.addEventListener('click', () => seleccionarCard(card));
+                        const tpCheck = card.querySelector('.tp-check');
+                        const consultaCheck = card.querySelector('.consulta-check');
+                        if (tpCheck && consultaCheck) {
+                            tpCheck.addEventListener('change', () => { if (tpCheck.checked) { consultaCheck.checked = false; actualizarVisibilidadDiff(consultaCheck); } });
+                            consultaCheck.addEventListener('change', () => { if (consultaCheck.checked) { tpCheck.checked = false; actualizarVisibilidadDiff(tpCheck); } });
+                        }
+                    });
+                    if (prefsReserva.materia) {
+                        const idxGuardada = MATERIAS_RESERVA.indexOf(prefsReserva.materia);
+                        if (idxGuardada >= 0) {
+                            const cardGuardada = document.querySelector(`.materia-card[data-materia-idx="${idxGuardada}"]`);
+                            if (cardGuardada) {
+                                seleccionarCard(cardGuardada);
+                                if (prefsReserva.esConsulta) {
+                                    const consultaCheck = cardGuardada.querySelector('.consulta-check');
+                                    if (consultaCheck) { consultaCheck.checked = true; actualizarVisibilidadDiff(consultaCheck); }
+                                } else if (prefsReserva.esTP && selectedSlots.length >= 2) {
+                                    const tpCheck = cardGuardada.querySelector('.tp-check');
+                                    if (tpCheck) { tpCheck.checked = true; actualizarVisibilidadDiff(tpCheck); }
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            if (!materiaResult) return;
+            const materia = materiaResult.materia;
+            const esTP = materiaResult.esTP || false;
+            const esConsulta = materiaResult.esConsulta || false;
+            guardarPreferenciasReserva({ materia, esTP, esConsulta });
+
+            if (esConsulta) {
+                precioPorPersona = (mod === 'grupal' ? PRECIOS.grupal.consulta1h : PRECIOS.individual.consulta1h) * selectedSlots.length;
+                precioTotal = mod === 'grupal' ? precioPorPersona * integrantes.length : precioPorPersona;
+            } else if (esTP) {
+                const precioTP2h = mod === 'grupal'
+                    ? PRECIOS.tp?.grupal ?? PRECIOS.tp?.individual ?? 0
+                    : PRECIOS.tp?.individual ?? 0;
+                precioPorPersona = selectedSlots.length === 3
+                    ? Math.round(precioTP2h / 2 * 3)
+                    : precioTP2h;
+                precioTotal = mod === 'grupal' ? precioPorPersona * integrantes.length : precioPorPersona;
+            }
+
+            const puedeFinDeSemana = tieneAccesoFinDeSemana();
+            const letras = puedeFinDeSemana ? ['B', 'C', 'D', 'E', 'F', 'G', 'H'] : ['B', 'C', 'D', 'E', 'F'];
+            const diasNombres = puedeFinDeSemana
+                ? ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
+                : ['lunes', 'martes', 'miércoles', 'jueves', 'viernes'];
+            const fechas = selectedSlots.map(id => id.split(' ')[0]);
+            const fechasUnicas = [...new Set(fechas)];
+            const sumarMinutos = (hora, minutos) => {
+                const [horas, mins] = hora.split(':').map(Number);
+                const total = horas * 60 + mins + minutos;
+                return `${String(Math.floor(total / 60) % 24).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+            };
+            const horas = selectedSlots.map(id => id.split(' ')[1]).sort();
+            const crearTextoResumen = (aplicarMediaHora = false) => {
+                const horaInicio = aplicarMediaHora ? sumarMinutos(horas[0], 30) : horas[0];
+                const horaFinSlot = horas[horas.length - 1];
+                const horaFinHasta = aplicarMediaHora
+                    ? sumarMinutos(horaFinSlot, 90)
+                    : horaFinSlot === '08:15' ? '09:15' : horaFinSlot.replace(':00', ':59');
+
+                if (fechasUnicas.length === 1) {
+                    const d0 = new Date(fechasUnicas[0] + 'T00:00:00');
+                    const { diaNombre, fechaStr } = formatearDia(d0);
+                    const textoRango = aplicarMediaHora || horaInicio !== horaFinSlot
+                        ? `de ${horaInicio} a ${horaFinHasta} hs`
+                        : `a las ${horaInicio} hs`;
+                    return `${diaNombre} ${fechaStr} ${textoRango} · Modalidad ${modalidadTexto}${etiquetaExtra} · ${materia}`;
+                }
+
+                const fechasOrdenadas = [...fechasUnicas].sort();
+                const dMin = new Date(fechasOrdenadas[0] + 'T00:00:00');
+                const dMax = new Date(fechasOrdenadas[fechasOrdenadas.length - 1] + 'T00:00:00');
+                const { diaNombre: diaMin, fechaStr: fechaMin } = formatearDia(dMin);
+                const { diaNombre: diaMax, fechaStr: fechaMax } = formatearDia(dMax);
+                return `${fechasUnicas.length} días · del ${diaMin} ${fechaMin} al ${diaMax} ${fechaMax} · Modalidad ${modalidadTexto}${etiquetaExtra} · ${materia}`;
+            };
+            const formatearDia = (d) => {
+                const dayOfWeek = d.getDay();
+                const idx = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+                const diaNombre = diasNombres[idx].charAt(0).toUpperCase() + diasNombres[idx].slice(1);
+                const fechaStr = `${d.getDate()}/${(d.getMonth()+1).toString().padStart(2,'0')}`;
+                return { diaNombre, fechaStr };
+            };
+
+            const modalidadTexto = mod === 'individual' ? 'Individual' : `Grupal (${integrantes.length} integrantes)`;
+            const etiquetaExtra = esConsulta ? ' · <strong>Clase de Consulta</strong>' : (esTP ? ' · <strong>Trabajo Práctico</strong>' : '');
+            const puedeReservarEnMediaHora = isAdmin && tienePermiso('reservarEnMediaHora', Alumno);
+            const htmlOpcionMediaHora = puedeReservarEnMediaHora ? `
+                <label for="swal-reserva-media-hora" style="display:flex; align-items:center; gap:8px; margin-top:12px; cursor:pointer;">
+                    <input type="checkbox" id="swal-reserva-media-hora" style="accent-color:#f3a661;">
+                    <span>Desplazar 30 minutos el horario de inicio y de finalización</span>
+                </label>
+            ` : '';
+            const htmlUbicacion = isAdmin ? `
+                <label for="swal-reserva-ubicacion" style="display:block; margin-top:14px; font-weight:700;">Ubicación</label>
+                <input id="swal-reserva-ubicacion" type="text" autocomplete="street-address" placeholder="Ingresá la ubicación" style="width:100%; box-sizing:border-box; margin-top:6px; border:1px solid #ccc; border-radius:8px; padding:9px 10px;">
+            ` : '';
+
+            const esPrimeraVezTyC = !yaVioTerminosHorarios();
+            const esPrimeraReserva = localStorage.getItem('primeraReserva') === null;
+
+            const montoAMostrar = precioPorPersona;
+            const leyendaPrecio = mod === 'grupal' ? 'Precio por persona' : 'Precio final';
+            const htmlPrecioDestacado = (esTP || esConsulta) ? `
+                    <div style="margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: rgba(243,166,97,0.08); border-left: 3px solid rgba(243,166,97,0.5); font-size: 0.85rem; color: #333;">
+                        <i class="fa-solid fa-circle-dollar-to-slot" style="color:#a35a2d; margin-right:6px;"></i>${esConsulta ? 'Clase de Consulta' : 'Trabajo Práctico'} · ${leyendaPrecio}: <strong>${formatearMontoDeuda(montoAMostrar)}</strong>
+                    </div>
+                ` : '';
+
+            // ── TEMPORAL: selector de método de recordatorio (correo/WhatsApp) desactivado ──
+            // Se deja comentado para poder reactivarlo más adelante. Mientras tanto, no se
+            // muestra ningún selector y el recordatorio se envía siempre por WhatsApp.
+            /*
+            const htmlRecordatorio = esPrimeraReserva ? '' : `
+                    <div style="margin-top: 18px; padding: 14px; border-radius: 14px; border: 1px solid rgba(243,166,97,0.22); background: rgba(243,166,97,0.08);">
+                        <p style="margin: 0 0 10px; font-weight: 700; color: #322a1f;">Enviar recordatorio por</p>
+                        <div class="swal-recordatorio-group">
+                            <label class="swal-recordatorio-option">
+                                <input type="radio" name="swal-recordatorio" value="Whatsapp" checked>
+                                <span>WhatsApp</span>
+                            </label>
+                            <label class="swal-recordatorio-option">
+                                <input type="radio" name="swal-recordatorio" value="Correo">
+                                <span>Correo</span>
+                            </label>
+                        </div>
+                    </div>
+                `;
+            */
+            const htmlRecordatorio = '';
+            const htmlConfirmacion = `
+                <div style="text-align: left; font-size: 0.95rem; color: #333;">
+                    <p style="margin: 0; padding: 12px 14px; background: rgba(243, 166, 97, 0.12); border-radius: 10px; border-left: 4px solid #f3a661; line-height: 1.5;">
+                        <b>Resumen de la reserva</b><br>
+                        <span id="swal-resumen-reserva" style="margin-top: 6px; display: inline-block;">${crearTextoResumen()}</span>
+                    </p>
+                    ${htmlOpcionMediaHora}
+                    ${htmlPrecioDestacado}
+                    ${htmlRecordatorio}
+                    <div style="margin-top:14px; padding:12px; border-radius:10px; background:#f5f5f5; border:1px solid #e2e2e2;">
+                        <div style="font-weight:700; margin-bottom:8px;">Cup&oacute;n de descuento</div>
+                        <div id="reserva-cupon-input-row" style="display:flex; gap:8px;">
+                            <input id="reserva-cupon-input" type="text" autocomplete="off" placeholder="Ingres&aacute; tu c&oacute;digo" style="flex:1; min-width:0; border:1px solid #ccc; border-radius:8px; padding:9px 10px;">
+                            <button id="reserva-cupon-aplicar" type="button" style="border:0; border-radius:8px; padding:9px 12px; background:#f3a661; color:#1a1a24; font-weight:800;">Aplicar</button>
+                        </div>
+                        <button id="reserva-cupon-info" type="button" style="margin-top:8px; border:0; padding:0; background:transparent; color:#9a642f; font-size:0.78rem; font-weight:700; cursor:pointer;">
+                            &#191;C&oacute;mo consigo cupones?
+                        </button>
+                        <div id="reserva-cupon-aplicado" style="display:none; margin-top:8px; color:#217a45; font-weight:700;"></div>
+                        <div id="reserva-precio-final" style="margin-top:10px; padding-top:10px; border-top:1px solid #ddd;"></div>
+                    </div>
+                    <div class="swal-tyc-row">
+                        <input type="checkbox" id="swal-acepto-tyc" autocomplete="off"${esPrimeraVezTyC ? ' disabled' : ''}>
+                        <div style="margin: 0;">
+                            <label for="swal-acepto-tyc" style="cursor: pointer;">Acepto los </label><button type="button" class="swal-tyc-link" id="swal-link-tyc">términos y condiciones</button>.
+                            ${esPrimeraVezTyC ? '<p id="swal-tyc-hint" class="swal-tyc-hint">La primera vez debés abrir y leer los términos para poder confirmar.</p>' : ''}
+                        </div>
+                    </div>
+                    ${htmlUbicacion}
+                </div>
+            `;
+
+            window.reservaCuponAplicado = null;
+            window.reservaPrecioNeto = mod === 'grupal' ? precioPorPersona : precioTotal;
+            window.reservaDescuento = 0;
+
+            const result = await Swal.fire({
+                title: 'Confirmar Reserva',
+                html: htmlConfirmacion,
+                showCancelButton: true,
+                confirmButtonText: 'Confirmar',
+                cancelButtonText: 'Cancelar',
+                confirmButtonColor: '#f3a661',
+                customClass: { container: 'swal-modal-light' },
+                focusConfirm: false,
+                preConfirm: () => {
+                    if (!yaVioTerminosHorarios()) {
+                        Swal.showValidationMessage('Debés abrir y leer los términos y condiciones antes de confirmar.');
+                        return false;
+                    }
+                    const chk = document.getElementById('swal-acepto-tyc');
+                    if (!chk || !chk.checked) {
+                        Swal.showValidationMessage('Debés aceptar los términos y condiciones para confirmar la reserva.');
+                        return false;
+                    }
+                    const ubicacion = isAdmin
+                        ? document.getElementById('swal-reserva-ubicacion')?.value.trim() || ''
+                        : '';
+                    if (isAdmin && !ubicacion) {
+                        Swal.showValidationMessage('Ingresá la ubicación para la reserva.');
+                        return false;
+                    }
+                    return {
+                        aplicarMediaHora: puedeReservarEnMediaHora && document.getElementById('swal-reserva-media-hora')?.checked === true,
+                        ubicacion
+                    };
+                },
+                didOpen: () => {
+                    tycModalAbiertoEnConfirmacion = false;
+                    let cuponReservaAplicado = window.reservaCuponAplicado || null;
+                    const inputCupon = document.getElementById('reserva-cupon-input');
+                    const btnCupon = document.getElementById('reserva-cupon-aplicar');
+                    const btnCuponInfo = document.getElementById('reserva-cupon-info');
+                    const infoCupon = document.getElementById('reserva-cupon-aplicado');
+                    const precioFinalEl = document.getElementById('reserva-precio-final');
+                    const subtotalReserva = precioTotal;
+
+                    const normalizarCorreoReserva = (correo) => String(correo || '').trim().toLowerCase();
+                    const normalizarCodigoReserva = (codigo) => String(codigo || '').trim().toUpperCase();
+                    const usadosKey = 'cuponesUsados';
+                    const obtenerUsadosReserva = () => {
+                        try {
+                            const usados = JSON.parse(localStorage.getItem(usadosKey) || '[]');
+                            return Array.isArray(usados) ? usados : [];
+                        } catch (_) { return []; }
+                    };
+                    const claveCuponReserva = (correo, codigo) => `${normalizarCorreoReserva(correo)}|${normalizarCodigoReserva(codigo)}`;
+                    const buscarCuponReserva = (codigo) => {
+                        const lista = Array.isArray(window.CUPONES) ? window.CUPONES : [];
+                        return lista.find(c =>
+                            normalizarCorreoReserva(c?.correo) === normalizarCorreoReserva(Alumno?.correoElectronico) &&
+                            normalizarCodigoReserva(c?.codigo) === normalizarCodigoReserva(codigo)
+                        ) || null;
+                    };
+                    const parseDescuentoReserva = (valor) => {
+                        const s = String(valor || '').trim();
+                        const match = s.match(/[\d.,]+/);
+                        if (!match) return null;
+                        const monto = parseFloat(match[0].replace(',', '.'));
+                        if (!Number.isFinite(monto) || monto <= 0) return null;
+                        return s.includes('%')
+                            ? { tipo: 'porcentaje', valor: Math.min(monto, 100) }
+                            : s.includes('$')
+                                ? { tipo: 'fijo', valor: monto }
+                                : null;
+                    };
+                    const calcularDescuentoReserva = (subtotal, descuento) => {
+                        const parsed = parseDescuentoReserva(descuento);
+                        if (!parsed) return 0;
+                        const monto = parsed.tipo === 'porcentaje'
+                            ? subtotal * (parsed.valor / 100)
+                            : parsed.valor;
+                        return Math.round(Math.max(0, Math.min(subtotal, monto)) * 100) / 100;
+                    };
+                    const renderPrecioReserva = () => {
+                        const descuento = cuponReservaAplicado
+                            ? calcularDescuentoReserva(subtotalReserva, cuponReservaAplicado.descuento)
+                            : 0;
+                        const netoTotal = Math.round(Math.max(0, subtotalReserva - descuento) * 100) / 100;
+                        const netoPorPersona = mod === 'grupal'
+                            ? Math.round(netoTotal / integrantes.length * 100) / 100
+                            : netoTotal;
+                        const descuentoPorPersona = mod === 'grupal'
+                            ? Math.round(descuento / integrantes.length * 100) / 100
+                            : descuento;
+                        window.reservaCuponAplicado = cuponReservaAplicado;
+                        window.reservaPrecioNeto = netoPorPersona;
+                        window.reservaDescuento = descuentoPorPersona;
+                        if (infoCupon) {
+                            infoCupon.style.display = cuponReservaAplicado ? 'block' : 'none';
+                            infoCupon.textContent = cuponReservaAplicado
+                                ? `Cup\u00f3n ${cuponReservaAplicado.codigo} aplicado: -${formatearMontoDeuda(descuento)}`
+                                : '';
+                        }
+                        if (precioFinalEl) {
+                            precioFinalEl.innerHTML = cuponReservaAplicado
+                                ? `Subtotal por persona: <strong>${formatearMontoDeuda(mod === 'grupal' ? precioPorPersona : subtotalReserva)}</strong><br>Descuento por persona: <strong>-${formatearMontoDeuda(descuentoPorPersona)}</strong><br>Total por persona: <strong>${formatearMontoDeuda(netoPorPersona)}</strong>`
+                                : `Total${mod === 'grupal' ? ' por persona' : ' a pagar'}: <strong>${formatearMontoDeuda(mod === 'grupal' ? precioPorPersona : subtotalReserva)}</strong>`;
+                        }
+                    };
+                    if (btnCupon) btnCupon.addEventListener('click', () => {
+                        if (!inputCupon?.value.trim()) {
+                            Swal.showValidationMessage('Ingres\u00e1 el c\u00f3digo del cup\u00f3n.');
+                            return;
+                        }
+                        const cupon = buscarCuponReserva(inputCupon.value);
+                        if (!cupon) {
+                            Swal.showValidationMessage('El cup\u00f3n no existe o no corresponde a tu cuenta.');
+                            return;
+                        }
+                        if (obtenerUsadosReserva().includes(claveCuponReserva(cupon.correo, cupon.codigo))) {
+                            Swal.showValidationMessage('Este cup\u00f3n ya fue utilizado.');
+                            return;
+                        }
+                        if (!parseDescuentoReserva(cupon.descuento)) {
+                            Swal.showValidationMessage('Este cup\u00f3n tiene un descuento inv\u00e1lido.');
+                            return;
+                        }
+                        cuponReservaAplicado = { codigo: cupon.codigo, correo: cupon.correo, descuento: cupon.descuento };
+                        inputCupon.value = '';
+                        if (inputCupon.parentElement) inputCupon.parentElement.style.display = 'none';
+                        renderPrecioReserva();
+                    });
+                    if (btnCuponInfo) btnCuponInfo.addEventListener('click', () => {
+                        Swal.fire({
+                            title: '¿Cómo consigo cupones?',
+                            html: `
+                                <div style="text-align:left; color:#333;">
+                                    <p style="margin-bottom:10px;">Podés conseguir cupones de descuento en estas situaciones:</p>
+                                    <ul style="margin:0 0 0 18px; line-height:1.55;">
+                                        <li><strong style="color:#c58a00;">Sacando fotos a los examenes que les tomen y mandándoselas al profesor.</strong></li>
+                                        <li>Deudas pendientes que quedaron de pagos anteriores.</li>
+                                        <li><strong style="color:#c58a00;">Recomendando a un compañero que termina anotándose y pagando.</strong></li>
+                                        <li>Problemas técnicos de nuestro lado, como caídas del QR o de la plataforma que generen demoras.</li>
+                                    </ul>
+                                </div>
+                            `,
+                            confirmButtonText: 'Entendido',
+                            confirmButtonColor: '#f3a661',
+                            customClass: { container: 'swal-modal-light' }
+                        });
+                    });
+                    if (inputCupon) inputCupon.addEventListener('keydown', (event) => {
+                        if (event.key === 'Enter') {
+                            event.preventDefault();
+                            btnCupon?.click();
+                        }
+                    });
+                    renderPrecioReserva();
+                    const chkMediaHora = document.getElementById('swal-reserva-media-hora');
+                    if (chkMediaHora) {
+                        chkMediaHora.addEventListener('change', () => {
+                            document.getElementById('swal-resumen-reserva').innerHTML = crearTextoResumen(chkMediaHora.checked);
+                        });
+                    }
+                    const btnTyc = document.getElementById('swal-link-tyc');
+                    if (btnTyc) btnTyc.addEventListener('click', abrirModalTerminos);
+                    const chk = document.getElementById('swal-acepto-tyc');
+                    if (chk && chk.disabled) {
+                        chk.addEventListener('click', (e) => {
+                            if (chk.disabled) {
+                                e.preventDefault();
+                                Swal.showValidationMessage('Primero abrí y leé los términos y condiciones.');
+                            }
+                        });
+                        abrirModalTerminos();
+                    }
+                }
+            });
+
+            if (result.isConfirmed) {
+                const aplicarMediaHora = result.value?.aplicarMediaHora === true;
+                const ubicacionReserva = result.value?.ubicacion || '';
+                if (!(await verificarCondicionPagoAntesDeReservar())) return;
+
+                const cupónReserva = window.reservaCuponAplicado || null;
+                const precioNetoReserva = Number.isFinite(window.reservaPrecioNeto)
+                    ? window.reservaPrecioNeto
+                    : (mod === 'grupal' ? precioPorPersona : precioTotal);
+                const descuentoReserva = Number.isFinite(window.reservaDescuento)
+                    ? window.reservaDescuento
+                    : 0;
+
+                // Elegir cuándo pagar. Se omite para admin, alumnos con horas a favor y reservas sin costo.
+                let pagarAhora = false;
+                const ofrecePagoRapido = !isAdmin
+                    && !tienePackActivo()
+                    && String(Alumno?.condicionPago) !== 'PackConDeuda'
+                    && precioNetoReserva > DESCUENTO_PAGO_RAPIDO;
+                if (ofrecePagoRapido) {
+                    const momentoPago = await elegirMomentoDePago();
+                    if (!momentoPago) return;
+                    pagarAhora = momentoPago === 'ahora';
+                }
+
+                localStorage.setItem('primeraReserva', 'false');
+                document.getElementById('loader-overlay').style.display = 'flex';
+                document.getElementById('loader-text').textContent = 'Asignando horario...';
+                
+                const celdasPorSemana = new Map();
+                const nuevosHorarios = [...(Alumno.horarios || [])];
+                selectedSlots.forEach(id => {
+                    const [fecha, hora] = id.split(' ');
+                    const d = new Date(fecha + 'T00:00:00');
+                    const dayOfWeek = d.getDay();
+                    const idx = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+                    const numeroHoja = offsetSemanaDeFecha(fecha);
+                    if (!celdasPorSemana.has(numeroHoja)) celdasPorSemana.set(numeroHoja, []);
+                    celdasPorSemana.get(numeroHoja).push(`${letras[idx]}${parseInt(hora)-5}`);
+                    const horaReserva = aplicarMediaHora ? sumarMinutos(hora, 30) : hora;
+                    const horaTexto = horaReserva === '08:15' ? '8:15' : `${parseInt(horaReserva.split(':')[0])}:${horaReserva.split(':')[1]}`;
+                    const fechaLinea = `${diasNombres[idx]}, ${d.getDate()}/${d.getMonth()+1} ${horaTexto}`;
+                    nuevosHorarios.push({ fecha: fechaLinea, codigo: '' });
+                });
+
+                // ── FIX ──────────────────────────────────────────────────────────────
+                // Primera reserva: no se muestra el selector, pero se manda WhatsApp.
+                // Reservas siguientes: se respeta la opción que eligió el usuario.
+                //   Si eligió 'Correo' → recordatorio = 'Correo' → NO se llama enviarRecordatorioReserva.
+                //   Si eligió 'Whatsapp' (o quedó por defecto) → SÍ se manda.
+                /*
+                const recordatorio = esPrimeraReserva
+                    ? 'Whatsapp'
+                    : document.querySelector('input[name="swal-recordatorio"]:checked')?.value || 'Whatsapp';
+                */
+                // ── TEMPORAL: selector desactivado, se envía siempre por WhatsApp ──
+                const recordatorio = 'Whatsapp';
+                // ─────────────────────────────────────────────────────────────────────
+
+                const diasNombresRecordatorio = puedeFinDeSemana
+                    ? ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
+                    : ['lunes', 'martes', 'miércoles', 'jueves', 'viernes'];
+                const fechas = selectedSlots.map(id => id.split(' ')[0]);
+                const fechasUnicas = [...new Set(fechas)].sort();
+                const fechasFormateadas = [];
+                for (const fecha of fechasUnicas) {
+                    const horasDeFecha = selectedSlots.filter(id => id.split(' ')[0] === fecha).map(id => {
+                        const hora = id.split(' ')[1];
+                        return aplicarMediaHora ? sumarMinutos(hora, 30) : hora;
+                    });
+                    const horaMenor = horasDeFecha.sort()[0];
+                    const d = new Date(fecha + 'T00:00:00');
+                    const dayOfWeek = d.getDay();
+                    const idxDia = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+                    const diaNombre = diasNombresRecordatorio[idxDia].charAt(0).toUpperCase() + diasNombresRecordatorio[idxDia].slice(1);
+                    const cantHorasFecha = horasDeFecha.length;
+                    const textoCantHoras = `(${cantHorasFecha} ${cantHorasFecha === 1 ? 'hora' : 'horas'})`;
+                    const fechaFormato = `${diaNombre} ${d.getDate()}/${d.getMonth()+1} ${horaMenor} ${textoCantHoras}`;
+                    fechasFormateadas.push(fechaFormato);
+                }
+                const textoFechas = fechasFormateadas.map(f => `    • ${f}`).join('\n');
+
+                let precioFinalRecordatorio = cupónReserva
+                    ? formatearMontoDeuda(precioNetoReserva)
+                    : ((esTP || esConsulta) ? formatearMontoDeuda(montoAMostrar) : null);
+                const modalidadRecordatorio = (esTP || esConsulta) ? modalidadTexto : null;
+                const etiquetaPrecioRecordatorio = (esTP || esConsulta) ? leyendaPrecio : null;
+
+                const bloqueModalidad = modalidadRecordatorio ? `👥 *Modalidad:* ${modalidadRecordatorio}` : null;
+                const bloquePrecioFinal = precioFinalRecordatorio ? `💰 *${etiquetaPrecioRecordatorio}:* ${precioFinalRecordatorio}` : null;
+                const partes = [
+                    `🎓 *Clases Particulares UTN*
+~----------------------------------------------------~
+¡Hola *${Alumno.nombre}*! 👋
+
+Confirmamos la reserva de tu clase particular.
+
+📚 *Materia:* ${materia}
+
+📅 *Horario reservado:*
+${textoFechas}`
+                ];
+                if (bloqueModalidad) partes.push(bloqueModalidad);
+                if (bloquePrecioFinal) partes.push(bloquePrecioFinal);
+                if (ubicacionReserva) partes.push(`📍 *Ubicación:* ${ubicacionReserva}`);
+                partes.push('¡Te esperamos en clase! 💻🚀');
+                const mensajeEstructurado = partes.join('\n\n');
+
+                const gruposReserva = [...celdasPorSemana].map(([numeroHoja, celdas]) => ({
+                    numeroHoja,
+                    celdas,
+                    slots: selectedSlots.filter(id => offsetSemanaDeFecha(fechaDeSlot(id)) === numeroHoja)
+                }));
+                let precioAsignado = 0;
+                gruposReserva.forEach((grupo, indice) => {
+                    const precioCalculado = !esConsulta && !esTP && mod === 'individual'
+                        ? calcularPrecioIndividualReserva(grupo.slots)
+                        : Math.round(precioPorPersona * grupo.slots.length / selectedSlots.length * 100) / 100;
+                    grupo.precio = indice === gruposReserva.length - 1
+                        ? precioPorPersona - precioAsignado
+                        : precioCalculado;
+                    precioAsignado += grupo.precio;
+                });
+                let precioNetoAsignado = 0;
+                gruposReserva.forEach((grupo, indice) => {
+                    const baseParaDescuento = mod === 'grupal' ? precioPorPersona : precioTotal;
+                    const precioNetoCalculado = baseParaDescuento > 0
+                        ? Math.round(grupo.precio * (precioNetoReserva / baseParaDescuento) * 100) / 100
+                        : 0;
+                    grupo.precioNeto = indice === gruposReserva.length - 1
+                        ? precioNetoReserva - precioNetoAsignado
+                        : precioNetoCalculado;
+                    precioNetoAsignado += grupo.precioNeto;
+                });
+                const semanasReservadas = [];
+
+               try {
+                    for (const { numeroHoja, celdas: celdasExcel } of gruposReserva) {
+                        const responseReserva = await fetchDirectoConReintento(URLHorarios, {
+                            method: 'POST',
+                            body: JSON.stringify({ funcion: "reservarHorario", celdas: celdasExcel, numeroHoja, nombre: Alumno.nombre, admin: isAdmin }),
+                            signal: AbortSignal.timeout(20000)
+                        }, 'No se pudo verificar la disponibilidad del horario.', 20000);
+                        const resultadoReserva = await responseReserva.json();
+                        if (resultadoReserva && resultadoReserva.ok === false) {
+                            document.getElementById('loader-overlay').style.display = 'none';
+                            await Swal.fire({
+                                icon: 'warning',
+                                title: semanasReservadas.length ? 'Reserva parcial' : 'Horario no disponible',
+                                text: semanasReservadas.length
+                                    ? 'Los horarios de una semana ya se reservaron, pero los de la otra no están disponibles. Revisá "Mis Horarios" antes de volver a intentarlo.'
+                                    : (resultadoReserva.error || 'Alguna de las celdas ya fue reservada por otra persona. Por favor, elegí otro horario.'),
+                                confirmButtonColor: '#f3a661'
+                            });
+                            location.reload();
+                            return;
+                        }
+                        semanasReservadas.push(numeroHoja);
+                    }
+
+                    const payload = {
+                        "persona": { ...Alumno, "horarios": nuevosHorarios },
+                        "funcion": "asignarHorario",
+                        "reservasPorSemana": gruposReserva.map(({ numeroHoja, celdas, precioNeto }) => ({ numeroHoja, celdas, precio: precioNeto })),
+                        "metodoDePago": "",
+                        "integrantes": integrantes,
+                        "precio": precioNetoReserva,
+                        "subtotal": mod === 'grupal' ? precioPorPersona : precioTotal,
+                        "descuento": descuentoReserva,
+                        "codigoCupon": cupónReserva?.codigo || "",
+                        "nombre": Alumno.nombre,
+                        "materia": materia,
+                        "esTP": esTP,
+                        "esConsulta": esConsulta,
+                        "sinCorreo": (recordatorio === 'Whatsapp' && !esPrimeraReserva),
+                        "mensaje": mensajeEstructurado
+                    };
+                    document.getElementById('loader-text').textContent = 'Confirmando reserva...';
+                    const resAsignar = await fetchDirectoConReintento(URLUsuarios, {
+                        method: 'POST',
+                        body: JSON.stringify(payload),
+                        signal: AbortSignal.timeout(20000)
+                    }, 'El horario se tomó, pero no se pudo guardar la reserva en tu cuenta.', 20000);
+                    let dataAsignar = {};
+                    try { dataAsignar = await resAsignar.json(); } catch (e) { dataAsignar = {}; }
+
+                    if (!resAsignar.ok || dataAsignar.ok === false || dataAsignar.exito === false) {
+                        document.getElementById('loader-overlay').style.display = 'none';
+                        await Swal.fire({
+                            icon: 'warning',
+                            title: 'Reserva tomada, con un problema',
+                            html: 'El horario quedó reservado, pero no pudimos confirmar que se haya guardado en tu cuenta ni que se haya enviado el correo. Si en unos minutos no lo ves en <strong>"Mis Horarios"</strong>, escribinos para verificarlo.',
+                            confirmButtonColor: '#f3a661'
+                        });
+                        location.reload();
+                        return;
+                    }
+
+                    if (cupónReserva) {
+                        try {
+                            const usadosKey = 'cuponesUsados';
+                            const usados = JSON.parse(localStorage.getItem(usadosKey) || '[]');
+                            const listaUsados = Array.isArray(usados) ? usados : [];
+                            const clave = `${String(cupónReserva.correo || '').trim().toLowerCase()}|${String(cupónReserva.codigo || '').trim().toUpperCase()}`;
+                            if (!listaUsados.includes(clave)) {
+                                listaUsados.push(clave);
+                                localStorage.setItem(usadosKey, JSON.stringify(listaUsados));
+                            }
+                        } catch (error) {
+                            console.error('No se pudo marcar el cupón como usado:', error);
+                        }
+                    }
+
+                    document.getElementById('loader-overlay').style.display = 'none';
+                    if (recordatorio === 'Whatsapp') {
+                        const debe = String(Alumno?.condicionPago) === 'PackConDeuda'
+                            ? formatearMontoDeuda(precioNetoReserva)
+                            : null;
+                        void enviarRecordatorioReserva(Alumno.nombre, Alumno.telefono, textoFechas, materia, { precioFinal: precioFinalRecordatorio, modalidad: modalidadRecordatorio, etiquetaPrecio: etiquetaPrecioRecordatorio, ubicacion: ubicacionReserva, debe });
+                    }
+
+                    if (pagarAhora) {
+                        window.location.href = '../Pagos';
+                        return;
+                    }
+
+                    await Swal.fire({ icon: 'success', title: 'Reserva completada', html: '<span style="color: #ff5f5f; font-weight: 600;">Por favor, revise su correo electrónico</span>', confirmButtonColor: '#f3a661' });
+
+                    location.reload();
+                } catch (e) {
+                    document.getElementById('loader-overlay').style.display = 'none';
+                    console.error('[Reserva] Error inesperado al completar la reserva:', e);
+                    const esTimeout = e && e.name === 'TimeoutError';
+                    Swal.fire({
+                        icon: 'error',
+                        title: semanasReservadas.length ? 'Reserva parcial' : 'Error de red',
+                        text: semanasReservadas.length
+                            ? 'Ya se reservó al menos un horario, pero no se pudo completar la reserva. Revisá "Mis Horarios" o contactanos antes de volver a intentarlo para evitar duplicados.'
+                            : esTimeout
+                            ? 'El servidor tardó demasiado en responder. Antes de reintentar, revisá en "Mis Horarios" si la reserva ya se hizo, para no duplicarla.'
+                            : 'No se pudo completar la reserva. Intentá de nuevo.'
+                    });
+                }
+            }
+        }
+
+        function changeWeek(off) {
+            weekOffset = off;
+            ocultarHintMoverBarra();
+            const btn = document.getElementById('btnConfirm');
+            btn.style.display = selectedSlots.length > 0 ? 'block' : 'none';
+            btn.innerText = `RESERVAR (${selectedSlots.length})`;
+            document.querySelectorAll('.btn-week').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(off === 0 ? 'btnW0' : 'btnW1').classList.add('active');
+            render();
+        }
+
+        function toggleSidebar() { document.getElementById('user-sidebar').classList.toggle('active'); }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'F10') {
+                e.preventDefault();
+                toggleSidebar();
+                return;
+            }
+            if (e.key === 'F9') {
+                e.preventDefault();
+                toggleAdmin();
+            }
+        }, true);
+
+        (function setupControlsDrag() {
+            const overlay = document.getElementById('controlsOverlay');
+            const DRAG_THRESHOLD = 6;
+            let dragging = false, maybeDragging = false, justDragged = false, startX, startY, startLeft, startTop;
+
+            function startDrag(e) {
+                maybeDragging = true;
+                dragging = false;
+                justDragged = false;
+                startX = e.clientX ?? e.touches[0].clientX;
+                startY = e.clientY ?? e.touches[0].clientY;
+                const rect = overlay.getBoundingClientRect();
+                startLeft = rect.left;
+                startTop = rect.top;
+                document.addEventListener('mousemove', move);
+                document.addEventListener('mouseup', endDrag);
+                document.addEventListener('touchmove', move, { passive: false });
+                document.addEventListener('touchend', endDrag);
+            }
+
+            function move(e) {
+                if (!maybeDragging) return;
+                const x = e.clientX ?? (e.touches && e.touches[0].clientX);
+                const y = e.clientY ?? (e.touches && e.touches[0].clientY);
+                const dx = x - startX, dy = y - startY;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (!dragging && dist > DRAG_THRESHOLD) {
+                    dragging = true;
+                    overlay.classList.add('dragging');
+                    overlay.style.left = startLeft + 'px';
+                    overlay.style.top = startTop + 'px';
+                    overlay.style.bottom = 'auto';
+                    overlay.style.transform = 'none';
+                }
+                if (dragging) {
+                    e.preventDefault();
+                    const newLeft = Math.max(0, Math.min(window.innerWidth - overlay.offsetWidth, startLeft + dx));
+                    const newTop = Math.max(0, Math.min(window.innerHeight - overlay.offsetHeight, startTop + dy));
+                    overlay.style.left = newLeft + 'px';
+                    overlay.style.top = newTop + 'px';
+                    startLeft = newLeft;
+                    startTop = newTop;
+                    startX = x;
+                    startY = y;
+                }
+            }
+
+            function endDrag(e) {
+                if (maybeDragging && dragging && e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    justDragged = true;
+                }
+                maybeDragging = false;
+                dragging = false;
+                overlay.classList.remove('dragging');
+                document.removeEventListener('mousemove', move);
+                document.removeEventListener('mouseup', endDrag);
+                document.removeEventListener('touchmove', move, { passive: false });
+                document.removeEventListener('touchend', endDrag);
+            }
+
+            overlay.addEventListener('click', function(e) {
+                if (justDragged) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    justDragged = false;
+                }
+            }, true);
+
+            overlay.addEventListener('mousedown', startDrag);
+            overlay.addEventListener('touchstart', startDrag, { passive: true });
+        })();
+
+        document.getElementById('sb-lista-horarios').addEventListener('click', (e) => {
+            const btn = e.target.closest('.horario-item-cancel');
+            if (!btn) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const codigo = btn.getAttribute('data-codigo');
+            if (codigo) cancelarClase(codigo);
+        });
+
+        (function initDetalleDeudaSidebar() {
+            const toggle = document.getElementById('sb-deuda-toggle');
+            if (!toggle) return;
+            toggle.addEventListener('click', toggleDetalleDeuda);
+            toggle.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    toggleDetalleDeuda();
+                }
+            });
+        })();
+
+        function enviarRecordatorioReserva(nombre, telefono, fechaTexto, materia, opciones = {}) {
+    const { precioFinal = null, modalidad = null, etiquetaPrecio = 'Precio final', ubicacion = '', debe = null } = opciones;
+
+    const bloqueModalidad = modalidad ? `👥 *Modalidad:* ${modalidad}` : null;
+    const bloquePrecioFinal = !debe && precioFinal ? `💰 *${etiquetaPrecio}:* ${precioFinal}` : null;
+    const bloqueUbicacion = ubicacion ? `📍 *Ubicación:* ${ubicacion}` : null;
+
+    const partes = [
+        `🎓 *Clases Particulares UTN*
+~----------------------------------------~
+¡Hola *${nombre}*! 👋
+
+Confirmamos tu reserva para la clase particular:
+
+📚 *Materia:* ${materia}
+
+📅 *Fecha:*
+${fechaTexto}`
+    ];
+
+    if (bloqueModalidad) partes.push(bloqueModalidad);
+    if (bloqueUbicacion) partes.push(bloqueUbicacion);
+    if (debe) partes.push(`Debe: ${debe}`);
+    else if (bloquePrecioFinal) partes.push(bloquePrecioFinal);
+    partes.push('¡Nos vemos en clase! 💻🚀');
+
+    const mensajeEstructurado = partes.join('\n\n');
+
+    return enviarMensajeWhatsApp(telefono, mensajeEstructurado, 'el recordatorio directo al servidor de WhatsApp');
+}
+
+        function enviarMensajeWhatsApp(telefono, mensaje, contexto) {
+            let telefonoLimpio = String(telefono).replace(/\D/g, '');
+            if (!telefonoLimpio.startsWith('54')) {
+                telefonoLimpio = telefonoLimpio.startsWith('9') ? '54' + telefonoLimpio : '549' + telefonoLimpio;
+            }
+
+            return fetchSilencioso(URLWhatsapp, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'x-api-key': WHATSAPP_API_KEY },
+                body: JSON.stringify({ to: '+' + telefonoLimpio, message: mensaje }),
+                signal: AbortSignal.timeout(15000)
+            })
+                .then(async response => {
+                    if (!response.ok) {
+                        const texto = await response.text().catch(() => '');
+                        console.warn(`[WhatsApp] El servidor respondió con error al enviar ${contexto}. Código:`, response.status, texto);
+                    }
+                    return response.ok;
+                })
+                .catch(error => {
+                    console.error(`[WhatsApp] No se pudo enviar ${contexto}:`, error.name === 'TimeoutError' ? 'timeout (15s)' : error);
+                    return false;
+                });
+        }
+
+        function enviarNotificacionCancelacion(nombre, telefono, fechaTexto, razon, costoCancelacion) {
+            let telefonoLimpio = String(telefono).replace(/\D/g, '');
+            if (!telefonoLimpio.startsWith('54')) {
+                telefonoLimpio = telefonoLimpio.startsWith('9') ? '54' + telefonoLimpio : '549' + telefonoLimpio;
+            }
+
+            const montoCancelacion = Number(costoCancelacion);
+            const bloqueCostoCancelacion = Number.isFinite(montoCancelacion) && montoCancelacion !== 0
+                ? `\n\n💰 *Costo de cancelación:* ${formatearMontoDeuda(montoCancelacion)}`
+                : '';
+            const mensaje = `🎓 *Clases Particulares UTN*
+----------------------------------------
+Hola *${nombre}*.
+
+Tu clase fue cancelada correctamente:
+
+📅 *Fecha:*
+${fechaTexto || 'No disponible'}
+
+📝 *Motivo de cancelación:*
+${razon}
+${bloqueCostoCancelacion}
+
+Si querés reservar otro horario, podés hacerlo desde la sección de Horarios.`;
+
+            void fetchSilencioso(URLWhatsapp, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'x-api-key': WHATSAPP_API_KEY },
+                body: JSON.stringify({ to: '+' + telefonoLimpio, message: mensaje }),
+                signal: AbortSignal.timeout(15000)
+            })
+                .then(async response => {
+                    if (!response.ok) {
+                        const texto = await response.text().catch(() => '');
+                        console.warn('[WhatsApp] El servidor de WhatsApp respondió con error al cancelar. Código:', response.status, texto);
+                    }
+                })
+                .catch(error => console.error('[WhatsApp] No se pudo enviar la cancelación directo al servidor de WhatsApp:', error));
+        }
+        init();
+
+        
+
+    </script>
+</body>
+</html>
