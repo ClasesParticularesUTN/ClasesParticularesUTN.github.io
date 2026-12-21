@@ -21,7 +21,7 @@ const PRECIOS_BASE = {
     individual: {
             expres1h: 7000,
             estandar2h: 11000,
-            consulta1h: 11000,
+            consulta1h: 10000,
             precioPorHora1: 5500,
             precioPorHora2: 5500,
             packExamen: 10000 * 8,
@@ -29,7 +29,7 @@ const PRECIOS_BASE = {
     },
     grupal: {
         estandar2h: 8000,
-        consulta1h: 4000,
+        consulta1h: 8000,
         precioPorHora: 4000,
         packExamen: 7000 * 8,
         packMateria: 7000 * 14
