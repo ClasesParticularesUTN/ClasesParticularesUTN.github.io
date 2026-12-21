@@ -106,6 +106,14 @@
         .mod-card .mod-price { font-size: 0.8rem; font-weight: 700; color: var(--primary); display: flex; align-items: center; justify-content: center; gap: 6px; }
         .mod-card .mod-hint { font-size: 0.65rem; color: #999; margin-top: 2px; }
         .pago-opcion { position: relative; }
+        .objetivo-selector { flex-direction: column; flex-wrap: nowrap; gap: 10px; }
+        .objetivo-card { max-width: none; min-width: 0; text-align: left; padding: 14px; }
+        .objetivo-card .mod-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .objetivo-card .mod-title > i { color: var(--primary); }
+        .objetivo-card ul { margin: 6px 0 8px; padding-left: 18px; font-size: 0.78rem; line-height: 1.4; color: #555; }
+        .objetivo-card .mod-price { justify-content: flex-start; color: #a35a2d; }
+        .objetivo-card.bloqueada { opacity: 0.5; cursor: not-allowed; }
+        .objetivo-card.bloqueada:hover { border-color: #e0e0e0; background: #f5f5f5; }
         .pago-opcion .pago-badge { display: inline-block; background: #1f9d55; color: #fff; font-size: 0.65rem; font-weight: 800; letter-spacing: 0.04em; padding: 3px 9px; border-radius: 20px; margin-bottom: 8px; }
         .pago-opcion .pago-badge.neutro { background: #888; }
         .pago-opcion .mod-price.ahorro { color: #1f9d55; }
@@ -904,7 +912,7 @@
                     <h3>Clase de consulta y clase estándar</h3>
                     <ul class="terms-list">
                         <li><strong>Clase de consulta:</strong> dudas o ejercicios puntuales. Ritmo marcado por vos.</li>
-                        <li><strong>Clase estándar:</strong> preparación ordenada y progresiva según el nivel del alumno. Ritmo marcado por el profesor.</li>
+                        <li><strong>Preparación de examen (clase estándar):</strong> preparación ordenada y progresiva según el nivel del alumno. Ritmo marcado por el profesor.</li>
                     </ul>
                 </section>
             </div>
@@ -926,7 +934,7 @@
             </div>
             <div class="consulta-info-modal-body">
                 <div class="consulta-info-block">
-                    <h5>Clase normal</h5>
+                    <h5>Preparación de examen</h5>
                     <ul>
                         <li>Pensada para prepararte de forma ordenada para el parcial o el final.</li>
                         <li>Avanzamos tema por tema según tu nivel, construyendo la preparación en cada encuentro.</li>
@@ -2155,7 +2163,7 @@
                 <div style="background:#1a1a1a; color:#fff; border-radius:14px; max-width:380px; width:100%; padding:26px 22px; text-align:center; box-shadow:0 12px 40px rgba(0,0,0,0.6); border:1px solid rgba(255,255,255,0.08);">
                     <div style="font-size:2.4rem; margin-bottom:10px;">ℹ️</div>
                     <h3 style="margin:0 0 12px; font-size:1.15rem; color:#fff;">Solo clases de consulta</h3>
-                    <p style="margin:0 0 20px; font-size:0.9rem; line-height:1.45; color:#ddd;">Solamente hay disponibles <strong>clases de consulta</strong>.<br><br>Para reservar, marcá la opción <strong>"Voy a realizar una Clase de Consulta"</strong>.</p>
+                    <p style="margin:0 0 20px; font-size:0.9rem; line-height:1.45; color:#ddd;">Solamente hay disponibles <strong>clases de consulta</strong>.<br><br>Para reservar, elegí la opción <strong>"Clase de consulta"</strong>.</p>
                     <button type="button" id="solo-consulta-ok-btn" style="background:#f3a661; color:#1a1a1a; border:none; border-radius:8px; padding:10px 26px; font-weight:700; font-size:0.9rem; cursor:pointer;">Entendido</button>
                 </div>
             `;
@@ -2475,32 +2483,15 @@
                     : precioTP2h;
             })();
             const precioConsultaValor = (mod === 'grupal' ? PRECIOS.grupal.consulta1h : PRECIOS.individual.consulta1h) * selectedSlots.length;
-            const totalFinalTP = precioTPValor;
-            const totalFinalConsulta = precioConsultaValor;
-            const formatearPrecioFinal = (monto) => {
-                const leyenda = mod === 'grupal' ? 'Precio por persona' : 'Precio final';
-                return ' <span class="diff-amount" style="display:none; font-weight:700;">(' + leyenda + ': ' + formatearMontoDeuda(monto) + ')</span>';
-            };
-            window.actualizarVisibilidadDiff = function(checkbox) {
-                if (!checkbox) return;
-                const diffSpan = checkbox.parentElement.querySelector('.diff-amount');
-                if (diffSpan) diffSpan.style.display = checkbox.checked ? 'inline' : 'none';
-            };
-
             function buildHtmlMateria() {
-                const subrowStyle = 'display:none; align-items:center; gap:8px; margin-top:10px; padding:8px 10px; border-radius:8px; cursor:pointer;';
-                const checkStyle = 'width:15px; height:15px; accent-color:#f3a661; cursor:pointer; flex-shrink:0;';
-                const labelStyle = 'font-size:0.8rem; color:#4a3520; font-weight:600; line-height:1.2;';
-                const cards = MATERIAS_RESERVA.map((m, i) => {
-                    const tpSubrow = '<label class="tp-subrow materia-subrow" style="' + subrowStyle + ' background:rgba(243,166,97,0.13); border:1px solid rgba(243,166,97,0.30);" onclick="event.stopPropagation()"><input type="checkbox" class="tp-check" data-tp-idx="' + i + '" style="' + checkStyle + '" onchange="actualizarVisibilidadDiff(this)"><span style="' + labelStyle + '">Voy a hacer un Trabajo Pr\u00e1ctico' + formatearPrecioFinal(totalFinalTP) + '</span></label>';
-                    const consultaSubrow = '<label class="consulta-subrow materia-subrow" style="' + subrowStyle + ' background:rgba(240,228,1,0.15); border:1px solid rgba(240,228,1,0.45);" onclick="event.stopPropagation()"><input type="checkbox" class="consulta-check" data-consulta-idx="' + i + '" style="' + checkStyle + '" onchange="actualizarVisibilidadDiff(this)"><span style="' + labelStyle + '">Voy a realizar una Clase de Consulta' + formatearPrecioFinal(totalFinalConsulta) + '</span><button type="button" class="consulta-info-trigger" onclick="abrirModalInfoConsulta(event)" aria-label="¿Qué es una clase de consulta?">¿Qué son?</button></label>';
-                    return '<div class="mod-card materia-card" data-materia-idx="' + i + '" style="max-width:none; min-width:0; text-align:left; padding-bottom:10px;"><div class="mod-title" style="font-size:0.85rem; line-height:1.35;">' + m + '</div>' + tpSubrow + consultaSubrow + '</div>';
-                }).join('');
+                const cards = MATERIAS_RESERVA.map((m, i) =>
+                    '<div class="mod-card materia-card" data-materia-idx="' + i + '" style="max-width:none; min-width:0; text-align:left;"><div class="mod-title" style="font-size:0.85rem; line-height:1.35; margin-bottom:0;">' + m + '</div></div>'
+                ).join('');
                 return '<input type="hidden" id="materiaValue" value="" /><p style="margin:0 0 12px; font-size:0.9rem; color:#333; text-align:center;">\u00bfA qu\u00e9 materia vas a asistir?</p><div class="mod-selector" style="flex-direction:column; width:100%; gap:10px;">' + cards + '</div>';
             }
             const htmlMateria = buildHtmlMateria();
 
-            const { value: materiaResult } = await Swal.fire({
+            const { value: materia } = await Swal.fire({
                 title: 'Materia',
                 html: htmlMateria,
                 customClass: { container: 'swal-modal-light' },
@@ -2511,69 +2502,104 @@
                 preConfirm: () => {
                     const v = document.getElementById('materiaValue').value;
                     if (!v) { Swal.showValidationMessage('Elegí una materia'); return false; }
-                    const selectedCard = document.querySelector('.materia-card.selected');
-                    const esTP = selectedCard?.querySelector('.tp-check')?.checked || false;
-                    const esConsulta = selectedCard?.querySelector('.consulta-check')?.checked || false;
-                    if (esTP && esConsulta) {
-                        Swal.showValidationMessage('Elegí solo una opción: Trabajo Práctico o Clase de Consulta');
-                        return false;
-                    }
-                    if (!isAdmin && typeof soloPuedeReservarConsultas === 'function' && soloPuedeReservarConsultas(Alumno) && !esConsulta) {
-                        mostrarAvisoSoloConsulta();
-                        return false;
-                    }
-                    return { materia: v, esTP, esConsulta };
+                    return v;
                 },
                 didOpen: () => {
-                    const actualizarSubrowsMateria = (card) => {
-                        const tpSub = card?.querySelector('.tp-subrow');
-                        const consultaSub = card?.querySelector('.consulta-subrow');
-                        if (tpSub) tpSub.style.display = selectedSlots.length >= 2 ? 'flex' : 'none';
-                        if (consultaSub) consultaSub.style.display = 'flex';
-                    };
                     const seleccionarCard = (card) => {
-                        document.querySelectorAll('.materia-card').forEach(c => {
-                            c.classList.remove('selected');
-                            c.querySelectorAll('.materia-subrow').forEach(sub => { sub.style.display = 'none'; });
-                        });
+                        document.querySelectorAll('.materia-card').forEach(c => c.classList.remove('selected'));
                         card.classList.add('selected');
-                        actualizarSubrowsMateria(card);
                         const idx = parseInt(card.getAttribute('data-materia-idx'), 10);
                         document.getElementById('materiaValue').value = MATERIAS_RESERVA[idx] || '';
                     };
                     document.querySelectorAll('.materia-card').forEach(card => {
                         card.addEventListener('click', () => seleccionarCard(card));
-                        const tpCheck = card.querySelector('.tp-check');
-                        const consultaCheck = card.querySelector('.consulta-check');
-                        if (tpCheck && consultaCheck) {
-                            tpCheck.addEventListener('change', () => { if (tpCheck.checked) { consultaCheck.checked = false; actualizarVisibilidadDiff(consultaCheck); } });
-                            consultaCheck.addEventListener('change', () => { if (consultaCheck.checked) { tpCheck.checked = false; actualizarVisibilidadDiff(tpCheck); } });
-                        }
                     });
-                    if (prefsReserva.materia) {
-                        const idxGuardada = MATERIAS_RESERVA.indexOf(prefsReserva.materia);
-                        if (idxGuardada >= 0) {
-                            const cardGuardada = document.querySelector(`.materia-card[data-materia-idx="${idxGuardada}"]`);
-                            if (cardGuardada) {
-                                seleccionarCard(cardGuardada);
-                                if (prefsReserva.esConsulta) {
-                                    const consultaCheck = cardGuardada.querySelector('.consulta-check');
-                                    if (consultaCheck) { consultaCheck.checked = true; actualizarVisibilidadDiff(consultaCheck); }
-                                } else if (prefsReserva.esTP && selectedSlots.length >= 2) {
-                                    const tpCheck = cardGuardada.querySelector('.tp-check');
-                                    if (tpCheck) { tpCheck.checked = true; actualizarVisibilidadDiff(tpCheck); }
-                                }
-                            }
-                        }
-                    }
+                    const idxGuardada = MATERIAS_RESERVA.indexOf(prefsReserva.materia);
+                    const cardGuardada = document.querySelector(`.materia-card[data-materia-idx="${idxGuardada}"]`);
+                    if (cardGuardada) seleccionarCard(cardGuardada);
                 }
             });
 
-            if (!materiaResult) return;
-            const materia = materiaResult.materia;
-            const esTP = materiaResult.esTP || false;
-            const esConsulta = materiaResult.esConsulta || false;
-            guardarPreferenciasReserva({ materia, esTP, esConsulta });
+            if (!materia) return;
+            guardarPreferenciasReserva({ materia });
+
+            // Qué quiere hacer en la clase. Define el tipo (y el precio) de la reserva:
+            // consulta → esConsulta, TP → esTP, preparación de examen → clase estándar.
+            const soloConsultas = !isAdmin && typeof soloPuedeReservarConsultas === 'function' && soloPuedeReservarConsultas(Alumno);
+            const faltanHorasTP = selectedSlots.length < 2;
+            const OBJETIVOS_CLASE = [
+                {
+                    id: 'examen', icono: 'fa-graduation-cap', titulo: 'Preparación de examen', precio: precioPorPersona,
+                    bloqueada: soloConsultas,
+                    items: [
+                        'Ves todos los temas para preparar bien el examen.',
+                        'Nos adaptamos a tu nivel y avanzamos a partir de ahí.',
+                        'El profesor propone la planificación y decide el ritmo.'
+                    ]
+                },
+                {
+                    id: 'consulta', icono: 'fa-comments', titulo: 'Clase de consulta', precio: precioConsultaValor,
+                    items: [
+                        'Traés ejercicios o exámenes para resolver, o te los da el profesor.',
+                        'Te sacás dudas sobre un tema.',
+                        'Vos manejás lo que se hace en la clase.'
+                    ]
+                },
+                {
+                    id: 'tp', icono: 'fa-laptop-code', titulo: 'Realizar TP', precio: precioTPValor,
+                    bloqueada: soloConsultas || faltanHorasTP,
+                    items: ['Trabajás en tu trabajo práctico con la ayuda del profesor.'],
+                    nota: faltanHorasTP ? 'Necesitás seleccionar al menos 2 horas.' : ''
+                }
+            ];
+            const htmlObjetivo = `
+                <input type="hidden" id="objetivoValue" value="" />
+                <div class="mod-selector objetivo-selector">
+                    ${OBJETIVOS_CLASE.map(o => `
+                        <div class="mod-card objetivo-card ${o.bloqueada ? 'bloqueada' : ''}" data-objetivo="${o.id}" aria-disabled="${!!o.bloqueada}">
+                            <div class="mod-title"><i class="fa-solid ${o.icono}" aria-hidden="true"></i>${o.titulo}${o.id === 'consulta' ? '<button type="button" class="consulta-info-trigger" onclick="abrirModalInfoConsulta(event)" aria-label="¿Qué es una clase de consulta?">¿Qué son?</button>' : ''}</div>
+                            <ul>${o.items.map(t => `<li>${t}</li>`).join('')}</ul>
+                            ${o.nota ? `<div class="mod-hint">${o.nota}</div>` : `<div class="mod-price">${mod === 'grupal' ? 'Precio por persona' : 'Precio final'}: ${formatearMontoDeuda(o.precio)}</div>`}
+                        </div>`).join('')}
+                </div>`;
+
+            const { value: objetivo } = await Swal.fire({
+                title: '¿Qué querés hacer en la clase?',
+                html: htmlObjetivo,
+                customClass: { container: 'swal-modal-light' },
+                showCancelButton: true,
+                cancelButtonText: 'Cancelar',
+                confirmButtonText: 'Continuar',
+                confirmButtonColor: '#f3a661',
+                preConfirm: () => {
+                    const v = document.getElementById('objetivoValue').value;
+                    if (!v) { Swal.showValidationMessage('Elegí una opción'); return false; }
+                    return v;
+                },
+                didOpen: () => {
+                    const cards = document.querySelectorAll('.objetivo-card');
+                    const seleccionar = (card) => {
+                        cards.forEach(c => c.classList.remove('selected'));
+                        card.classList.add('selected');
+                        document.getElementById('objetivoValue').value = card.dataset.objetivo;
+                        Swal.resetValidationMessage();
+                    };
+                    cards.forEach(card => card.addEventListener('click', () => {
+                        if (!card.classList.contains('bloqueada')) return seleccionar(card);
+                        if (soloConsultas) mostrarAvisoSoloConsulta();
+                    }));
+                    // esConsulta / esTP: preferencias guardadas antes de que existiera esta ventana.
+                    const preferido = soloConsultas ? 'consulta'
+                        : prefsReserva.objetivoClase || (prefsReserva.esConsulta ? 'consulta' : (prefsReserva.esTP ? 'tp' : ''));
+                    const cardPreferida = [...cards].find(c => c.dataset.objetivo === preferido && !c.classList.contains('bloqueada'));
+                    if (cardPreferida) seleccionar(cardPreferida);
+                }
+            });
+
+            if (!objetivo) return;
+            const esTP = objetivo === 'tp';
+            const esConsulta = objetivo === 'consulta';
+            guardarPreferenciasReserva({ objetivoClase: objetivo, esTP, esConsulta });
 
             if (esConsulta) {
                 precioPorPersona = (mod === 'grupal' ? PRECIOS.grupal.consulta1h : PRECIOS.individual.consulta1h) * selectedSlots.length;
