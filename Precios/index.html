@@ -834,7 +834,7 @@
         const URLUsuarios = "https://script.google.com/macros/s/AKfycbxdU8UEBWmBuNYAZbrGNPxPiMBlckCYI2NxITttfWCPbTnHbT5fCuG1zcYYEQ4U-74E/exec";
 
         // Servidor propio (Node/Express en Render). Se usa para saber quién visita la
-        // página según su IP (GET ?funcion=quienSoy). El envío del correo sigue
+        // página según su sesión o su IP (funcion=quienSoy). El envío del correo sigue
         // yendo por Apps Script (URLUsuarios), porque el servidor no manda mails.
         const URLServidor = "https://servidorusuarios.onrender.com";
 
@@ -849,23 +849,38 @@
         }
 
         // Le pregunta al servidor quién es el visitante.
-        //   - IP asociada a un alumno      → "Nombre Apellido"
+        //   - con sesión iniciada          → "Nombre Apellido" (y el servidor guarda su IP)
+        //   - IP asociada a un alumno      → "Nombre Apellido (reconocido por su IP x.x.x.x)"
         //   - IP compartida por varios     → "Podría ser: A / B (IP x.x.x.x)"
         //   - IP sin alumno asociado       → la IP
         //   - el servidor no respondió     → null
         // Ojo: en Render el servidor puede tardar en "despertar", por eso el
         // tiempo de espera es generoso.
-        async function obtenerVisitanteDesdeServidor() {
+        async function obtenerVisitanteDesdeServidor(persona) {
             const controlador = new AbortController();
             const temporizador = setTimeout(() => controlador.abort(), 25000);
 
             try {
-                const respuesta = await fetch(`${URLServidor}/?funcion=quienSoy`, { signal: controlador.signal });
+                const tieneCredenciales = persona?.correoElectronico && persona?.contrasenia;
+                const respuesta = tieneCredenciales
+                    ? await fetch(`${URLServidor}/`, {
+                        method: 'POST',
+                        // text/plain evita el preflight de CORS, como en el resto del sitio.
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({
+                            funcion: 'quienSoy',
+                            correo: persona.correoElectronico,
+                            contrasenia: persona.contrasenia
+                        }),
+                        signal: controlador.signal
+                    })
+                    : await fetch(`${URLServidor}/?funcion=quienSoy`, { signal: controlador.signal });
                 if (!respuesta.ok) throw new Error(`El servidor respondió ${respuesta.status}`);
                 const datos = await respuesta.json();
 
                 if (datos.nombre) {
-                    return `${datos.nombre} ${datos.apellido || ''}`.trim();
+                    const nombreCompleto = `${datos.nombre} ${datos.apellido || ''}`.trim();
+                    return datos.porSesion ? nombreCompleto : `${nombreCompleto} (reconocido por su IP ${datos.ip})`;
                 }
                 if (Array.isArray(datos.usuarios) && datos.usuarios.length > 0) {
                     const nombres = datos.usuarios.map(u => `${u.nombre} ${u.apellido || ''}`.trim()).join(' / ');
@@ -894,7 +909,7 @@
             // Mismo criterio que usa el resto de la página para saber si hay sesión.
             const estabaLogueado = !!persona;
 
-            let visitante = await obtenerVisitanteDesdeServidor();
+            let visitante = await obtenerVisitanteDesdeServidor(persona);
 
             // Si el servidor no respondió, no perdemos el aviso: usamos lo que haya
             // en el navegador (como hacía antes) o "Desconocido".
