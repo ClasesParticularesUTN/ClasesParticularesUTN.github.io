@@ -3565,10 +3565,8 @@ ${textoFechas}`
                 let detalleCosto;
                 if (recargo <= 0) {
                     detalleCosto = 'Sin costo.';
-                } else if (Number(previa.recargoAparte) > 0) {
-                    detalleCosto = `Como esta clase ya estaba paga o cubierta con tu pack, se agrega un cargo aparte de <b>${formatearMontoDeuda(recargo)}</b> (${previa.porcentaje}% de la clase), que queda pendiente de pago.`;
                 } else {
-                    detalleCosto = `Se suman <b>${formatearMontoDeuda(recargo)}</b> (${previa.porcentaje}%) al precio de la clase, que sigue pendiente de pago.`;
+                    detalleCosto = `La clase original queda cancelada con un costo de <b>${formatearMontoDeuda(recargo)}</b> (${previa.porcentaje}% de la clase), pendiente de pago. La clase nueva mantiene su precio.`;
                 }
                 let cupon = '';
                 const { isConfirmed } = await Swal.fire({

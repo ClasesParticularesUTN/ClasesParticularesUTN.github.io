@@ -316,7 +316,7 @@
     hoy.setHours(0, 0, 0, 0);
 
     const filtradas = reservasCache.filter((r) => {
-      if (filtroTipo !== 'todas' && r.estado !== filtroTipo) return false;
+      if (filtroTipo !== 'todas' && r.estado !== filtroTipo && !(filtroTipo === 'cancelada' && r.estado === 'cancelada_pagada')) return false;
       if (filtroTiempo !== 'todas') {
         // Se interpreta como día LOCAL: new Date('YYYY-MM-DD') lo toma como
         // medianoche UTC y en Argentina cae el día anterior, con lo que una
@@ -371,6 +371,8 @@
         return { texto: 'Pagada', clase: 'pagada' };
       case 'cancelada':
         return { texto: precio ? `Cancelada · debe $${precio}` : 'Cancelada', clase: 'cancelada' };
+      case 'cancelada_pagada':
+        return { texto: `Cancelada · pagó $${precio}`, clase: 'cancelada' };
       default:
         return { texto: estado || '—', clase: '' };
     }
