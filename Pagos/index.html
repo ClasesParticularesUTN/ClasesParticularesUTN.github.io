@@ -196,7 +196,7 @@
         button.btn-pago:active { transform: translateY(0); }
 
         /* Modal overlay */
-        #modalQR, #modalExito, #modalInfoQR { position: fixed; top:0; left:0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); display: none; justify-content: center; align-items: center; z-index: 10001; padding: 24px; animation: fadeIn 0.25s ease; }
+        #modalQR, #modalExito { position: fixed; top:0; left:0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); display: none; justify-content: center; align-items: center; z-index: 10001; padding: 24px; animation: fadeIn 0.25s ease; }
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         #modalQR .modal-inner, #modalExito .modal-inner { animation: modalIn 0.35s ease; }
         @keyframes modalIn { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
@@ -227,15 +227,20 @@
         .exito-container h2 { font-size: 1.35rem; margin-bottom: 8px; font-weight: 700; }
         .exito-container .exito-msg { margin-bottom: 24px; color: var(--text-muted); font-size: 0.95rem; }
         
-        /* Info QR modal */
+        /* Tarjeta del aviso para celulares */
         .infoqr-container { background: var(--card-bg); padding: 28px 24px; border-radius: 24px; text-align: left; max-width: 420px; width: 100%; border: 1px solid var(--glass-border); box-shadow: 0 24px 56px rgba(0,0,0,0.45); }
         .infoqr-container h2 { font-size: 1.25rem; margin-bottom: 10px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
         .infoqr-container h2 i { color: var(--primary); }
         .infoqr-container p { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 10px; }
-        .infoqr-container ul { margin: 8px 0 16px 18px; color: var(--text-muted); font-size: 0.9rem; }
-        .infoqr-container ul li { margin-bottom: 6px; }
         .infoqr-actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
         .infoqr-actions button { flex: 1; min-width: 140px; }
+
+        /* Aviso al entrar desde un celular (por encima del loader de carga) */
+        #modalAvisoCelular { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); display: none; justify-content: center; align-items: center; z-index: 45000; padding: 24px; animation: fadeIn 0.25s ease; }
+        #modalAvisoCelular .infoqr-container { max-height: 90vh; overflow-y: auto; }
+        #modalAvisoCelular .infoqr-actions { flex-direction: column; }
+        #modalAvisoCelular .infoqr-actions button { flex: none; width: 100%; }
+        #modalAvisoCelular .btn-whatsapp { background: #25d366; color: #0b2e18; box-shadow: none; }
 
         /* Rechazo modal */
         #modalRechazo { position: fixed; top:0; left:0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); display: none; justify-content: center; align-items: center; z-index: 10001; padding: 24px; animation: fadeIn 0.25s ease; }
@@ -557,13 +562,14 @@
     </div>
 </div>
 
-<div id="modalInfoQR">
+<div id="modalAvisoCelular" role="dialog" aria-modal="true" aria-labelledby="avisoCelularTitulo">
     <div class="infoqr-container">
-        <h2><i class="fas fa-info-circle"></i> Importante</h2>
-        <p>Este QR se escanea con el <strong>celular</strong> desde la app del banco/billetera, por eso te conviene abrir esta p&aacute;gina en una <strong>PC u otro dispositivo</strong>.</p>
-        <p>Tambi&eacute;n pod&eacute;s <strong>mantener apretado el QR</strong> (o clic derecho) para <strong>descargarlo o compartirlo</strong>, por ejemplo por <strong>WhatsApp Web</strong>, y tenerlo en la compu.</p>
+        <h2 id="avisoCelularTitulo"><i class="fas fa-mobile-alt"></i> Estás desde un celular</h2>
+        <p>Para pagar vas a tener que <strong>escanear un QR desde la aplicación de tu banco</strong>.</p>
+        <p>Por eso necesitás abrir esta página en <strong>otro dispositivo o en la computadora</strong>, y escanear el QR con este celular.</p>
         <div class="infoqr-actions">
-            <button class="btn-pago" onclick="aceptarInfoQR()">Entendido, mostrar QR</button>
+            <button type="button" class="btn-pago btn-whatsapp" onclick="compartirLinkPagosWhatsapp()"><i class="fab fa-whatsapp"></i> Compartir link por WhatsApp</button>
+            <button type="button" class="btn-pago" onclick="cerrarAvisoCelular()">Ok</button>
         </div>
     </div>
 </div>
@@ -1106,6 +1112,7 @@ window.addEventListener("DOMContentLoaded", () => {
             
     }else{
         generarNuevaOrdenId();
+        if (esCelular()) document.getElementById("modalAvisoCelular").style.display = "flex";
 
         // Modo admin SOLO si Alumno.admin === true al cargar
         isAdmin = Alumno?.admin === true;
@@ -1120,6 +1127,21 @@ window.addEventListener("DOMContentLoaded", () => {
         initCompraHoras();
     }
 });
+
+/** Solo teléfonos: una tablet o una ventana angosta en la PC sí pueden mostrar el QR para escanearlo. */
+function esCelular() {
+    return navigator.userAgentData?.mobile === true
+        || /iPhone|iPod|Windows Phone|Android.*Mobile/i.test(navigator.userAgent);
+}
+
+function compartirLinkPagosWhatsapp() {
+    const texto = `Link para pagar las clases (abrilo en la computadora u otro dispositivo): ${window.location.origin}/Pagos/`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
+}
+
+function cerrarAvisoCelular() {
+    document.getElementById("modalAvisoCelular").style.display = "none";
+}
 
 function normalizarCorreo(correo) {
     return String(correo || "").trim().toLowerCase();
@@ -1196,8 +1218,6 @@ async function generarQRPersonalizado({ precio, titulo, referencia }) {
                 tituloEl.classList.remove("hidden");
             }
 
-            // En personalizado, mostramos directo el QR (sin la pantalla informativa).
-            document.getElementById("modalInfoQR").style.display = "none";
             document.getElementById("modalQR").style.display = "flex";
         } else {
             throw new Error(data.error || "Error al generar QR");
@@ -1800,11 +1820,7 @@ async function ejecutarPago({ lineas, referencias, tipoPago, desglose = null, re
             document.getElementById("qrImgContainer").innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?data=${encodeURIComponent(data.qr_data)}&size=220x220&margin=10" alt="QR de pago">`;
             const tituloPersonalizadoEl = document.getElementById("qrPersonalizadoTitulo");
             if (tituloPersonalizadoEl) tituloPersonalizadoEl.classList.add("hidden");
-            if (!localStorage.getItem("qrInfoShown")) {
-                document.getElementById("modalInfoQR").style.display = "flex";
-            } else {
-                document.getElementById("modalQR").style.display = "flex";
-            }
+            document.getElementById("modalQR").style.display = "flex";
         } else {
             throw new Error(data.error || "Error al procesar el pago");
         }
@@ -1996,11 +2012,7 @@ async function generarQRAdmin() {
             document.getElementById("qrImgContainer").innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?data=${encodeURIComponent(data.qr_data)}&size=220x220&margin=10" alt="QR de pago">`;
             const tituloPersonalizadoEl = document.getElementById("qrPersonalizadoTitulo");
             if (tituloPersonalizadoEl) tituloPersonalizadoEl.classList.add("hidden");
-            if (!localStorage.getItem("qrInfoShown")) {
-                document.getElementById("modalInfoQR").style.display = "flex";
-            } else {
-                document.getElementById("modalQR").style.display = "flex";
-            }
+            document.getElementById("modalQR").style.display = "flex";
         } else {
             throw new Error(data.error || "Error al generar QR");
         }
@@ -2038,13 +2050,6 @@ function actualizarAceptacionTerminosQR() {
 function cerrarRechazo() {
         document.getElementById("modalRechazo").style.display = "none";
         setProcessingUI(false);
-    }
-function aceptarInfoQR() {
-        localStorage.setItem("qrInfoShown", "true");
-        const infoModal = document.getElementById("modalInfoQR");
-        if (infoModal) infoModal.style.display = "none";
-        const qrModal = document.getElementById("modalQR");
-        if (qrModal) qrModal.style.display = "flex";
     }
 // La ventana del descuento por pago rápido vence con el tiempo: refrescamos el total visible.
 setInterval(() => {
