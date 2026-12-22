@@ -294,7 +294,7 @@
         .cancel-reprog-titulo { margin: 14px 0 8px; font-size: 0.9rem; font-weight: 700; text-align: left; color: #fff; }
         .cancel-reprog-titulo:first-child { margin-top: 0; }
         .cancel-reprog-nota { margin: 6px 0 0; font-size: 0.72rem; text-align: left; color: rgba(255, 255, 255, 0.5); }
-        .slot.reprog-origen { background: rgba(243, 166, 97, 0.12); outline: 1.5px dashed var(--primary); outline-offset: -3px; cursor: not-allowed; }
+        .slot.reprog-origen { background: rgba(243, 166, 97, 0.12); outline: 1.5px dashed var(--primary); outline-offset: -3px; cursor: pointer; }
         .slot.reprog-origen::after { content: "\f0e2"; font-family: "Font Awesome 6 Free"; font-weight: 900; font-size: 0.7rem; color: var(--primary); }
         .reprog-banner {
             display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
@@ -3494,11 +3494,14 @@ ${textoFechas}`
         // Click en una celda mientras se está reprogramando.
         function clickSlotReprogramacion({ slot, fullId, cellCode, isMine, isOccupied, slotTime, limit12, horaSlot }) {
             const m = modoReprogramacion;
-            if (m.celdasOrigen.has(cellCode) && weekOffset === m.semana && fechaDeSlot(fullId) === m.fechaISO) {
-                return Swal.fire({ icon: 'info', title: 'Horario actual', text: 'Este es el horario que estás reprogramando. Elegí otro.', background: '#1a1a1a', color: '#fff' });
-            }
-            if (isMine && !isAdmin) return Swal.fire({ icon: 'info', title: 'Ya es tu reserva', text: 'Ya tenés otra clase reservada en este horario.', background: '#1a1a1a', color: '#fff' });
-            if (isOccupied && !isAdmin) return Swal.fire({ icon: 'error', title: 'Turno Ocupado', text: 'Esta hora ya ha sido reservada.', background: '#1a1a1a', color: '#fff' });
+            // Las celdas de la clase que se reprograma se pueden volver a elegir,
+            // para correrla en parte (ej. de 10-12 a 11-13). Elegir exactamente
+            // el mismo horario lo rechaza el servidor.
+            const esCeldaOrigen = m.celdasOrigen.has(cellCode) && weekOffset === m.semana && fechaDeSlot(fullId) === m.fechaISO;
+            if (esCeldaOrigen) {
+                // No se validan "ocupada" ni "ya es tu reserva": la ocupa esta misma clase.
+            } else if (isMine && !isAdmin) return Swal.fire({ icon: 'info', title: 'Ya es tu reserva', text: 'Ya tenés otra clase reservada en este horario.', background: '#1a1a1a', color: '#fff' });
+            else if (isOccupied && !isAdmin) return Swal.fire({ icon: 'error', title: 'Turno Ocupado', text: 'Esta hora ya ha sido reservada.', background: '#1a1a1a', color: '#fff' });
             if (!isAdmin && slotTime < limit12 && !tienePermiso('reservarSinAnticipacion12h', Alumno)) {
                 return Swal.fire({ icon: 'info', title: 'Plazo de anticipación', html: 'Las reservas deben realizarse con un <b>mínimo de 12 horas de antelación</b>.', background: '#1a1a1a', color: '#fff' });
             }
@@ -3589,12 +3592,20 @@ ${textoFechas}`
 
                 loader.style.display = 'flex';
                 loaderText.textContent = 'Reservando el horario nuevo...';
-                const celdas = selectedSlots.map(slotACelda);
-                const resHoja = await fetchDirectoConReintento(URLHorarios, {
-                    method: 'POST',
-                    body: JSON.stringify({ funcion: 'reservarHorario', celdas, numeroHoja: m.semana, nombre: Alumno.nombre, admin: isAdmin })
-                }, 'No se pudo verificar la disponibilidad del horario.', 20000);
-                const dataHoja = await resHoja.json().catch(() => ({}));
+                // En la planilla solo se reservan las celdas nuevas que no eran
+                // de esta misma clase: las propias ya figuran ocupadas por ella
+                // y la planilla las rechazaría como "ocupadas". (La semana es la
+                // misma, así que el código de celda identifica día y hora.)
+                const celdas = selectedSlots.map(slotACelda)
+                    .filter(c => !m.celdasOrigen.has(String(c).toUpperCase()));
+                let dataHoja = {};
+                if (celdas.length > 0) {
+                    const resHoja = await fetchDirectoConReintento(URLHorarios, {
+                        method: 'POST',
+                        body: JSON.stringify({ funcion: 'reservarHorario', celdas, numeroHoja: m.semana, nombre: Alumno.nombre, admin: isAdmin })
+                    }, 'No se pudo verificar la disponibilidad del horario.', 20000);
+                    dataHoja = await resHoja.json().catch(() => ({}));
+                }
                 if (dataHoja && dataHoja.ok === false) {
                     loader.style.display = 'none';
                     await Swal.fire({ icon: 'warning', title: 'Horario no disponible', text: dataHoja.error || 'Alguna de las celdas ya fue reservada por otra persona. Elegí otro horario.', confirmButtonColor: '#f3a661' });
