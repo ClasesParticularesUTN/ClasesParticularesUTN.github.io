@@ -2927,11 +2927,11 @@
                     ? window.reservaDescuento
                     : 0;
 
-                // Elegir cuándo pagar. Se omite para admin, alumnos con horas a favor y reservas sin costo.
+                // Elegir cuándo pagar. Se omite en Modo Admin, si el alumno tiene horas a favor
+                // (tienePackActivo: horasAFavor > 0) y si el precio no supera el descuento.
                 let pagarAhora = false;
                 const ofrecePagoRapido = !isAdmin
                     && !tienePackActivo()
-                    && String(Alumno?.condicionPago) !== 'PackConDeuda'
                     && precioNetoReserva > DESCUENTO_PAGO_RAPIDO;
                 if (ofrecePagoRapido) {
                     const momentoPago = await elegirMomentoDePago();
