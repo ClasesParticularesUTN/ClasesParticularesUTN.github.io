@@ -59,6 +59,7 @@ const PRECIOS_ESPECIALES = {
         },
         grupal: {
             estandar2h: 8000,
+            consulta1h: 8000,
             precioPorHora: 4000,
             packExamen: 8000 * 8,
             packMateria: 8000 * 14
